@@ -1,0 +1,45 @@
+name: 构建天宇精选安卓APK (Build Android APK)
+
+# 触发：推送代码 或 手动点击
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码 (Checkout)
+        uses: actions/checkout@v4
+
+      - name: 设置 JDK 17 (Setup JDK)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 设置 Android SDK (Setup Android SDK)
+        uses: android-actions/setup-android@v3
+
+      - name: 安装 Gradle 依赖 (Install dependencies)
+        run: npm install
+
+      - name: 初始化 Android 平台 (Add Android platform)
+        run: npx cap add android || true
+
+      - name: 同步 Capacitor 资源 (Sync)
+        run: npx cap sync android
+
+      - name: 赋予 gradlew 执行权限
+        run: chmod +x android/gradlew
+
+      - name: 构建 Debug APK (Build APK)
+        run: cd android && ./gradlew assembleDebug --no-daemon
+
+      - name: 上传 APK (Upload artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: 天宇精选_APK_debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
