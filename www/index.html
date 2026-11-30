@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>每日精选池 · 天宇量化（双时段 + 智能优化）</title>
+<style>
+  :root{
+    --bg:#0e1117; --panel:#161b22; --panel2:#1c2330; --line:#30363d;
+    --txt:#d7dee7; --dim:#9aa5b1; --up:#ff6b6b; --down:#26a69a;
+    --gold:#e3b341; --accent:#58a6ff; --soft:#f0c674;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  header{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header h1{font-size:24px;margin:0;font-weight:700;letter-spacing:.5px}
+  .badge{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:14px;color:var(--dim)}
+  .btn{background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:8px 14px;cursor:pointer;font-size:15px}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);color:#06101f;border-color:var(--accent);font-weight:600}
+  .disclaim{font-size:14px;color:var(--gold);background:rgba(227,179,65,.08);border:1px solid rgba(227,179,65,.3);border-radius:6px;padding:8px 12px;margin:12px 20px;line-height:1.5}
+  .tabs{display:flex;gap:8px;padding:14px 20px 0;flex-wrap:wrap}
+  .tab{background:var(--panel2);border:1px solid var(--line);border-bottom:none;color:var(--dim);border-radius:8px 8px 0 0;padding:10px 18px;cursor:pointer;font-size:15px}
+  .tab.active{background:var(--panel);color:var(--txt);border-color:var(--accent)}
+  .tabpane{display:none;padding:0 20px 40px;border-top:1px solid var(--line);margin-top:-1px}
+  .tabpane.active{display:block}
+  h2{font-size:19px;margin:22px 0 12px;display:flex;align-items:center;gap:10px;color:var(--txt)}
+  h2 .sub{font-size:14px;color:var(--dim);font-weight:400}
+  #fsLabel{font-size:14px;color:var(--dim);min-width:50px;text-align:center}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;position:relative;overflow:hidden}
+  .card .rank{position:absolute;top:12px;right:16px;font-size:40px;font-weight:800;color:rgba(88,166,255,.20)}
+  .code{font-size:16px;color:var(--dim);font-family:monospace;letter-spacing:.5px}
+  .name{font-size:23px;font-weight:700;margin:4px 0 10px}
+  .score{font-size:42px;font-weight:800;color:var(--gold);line-height:1.05}
+  .score small{font-size:15px;color:var(--dim);font-weight:400}
+  .meta{font-size:16px;color:var(--dim);margin:10px 0}
+  .meta b{color:var(--txt);font-weight:700}
+  .line{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px}
+  .line .lab{width:82px;color:var(--dim);flex:none}
+  .bar{flex:1;height:9px;background:var(--panel2);border-radius:4px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,#3fb950,#58a6ff);border-radius:4px}
+  .reason{margin-top:10px;font-size:14px;color:var(--accent);background:rgba(88,166,255,.08);border-radius:6px;padding:8px 10px}
+  .notes{margin-top:12px;font-size:14px;color:var(--dim)}
+  .notes div{padding:3px 0}
+  .fallback-tip{margin:10px 0 0;padding:11px 14px;border-radius:9px;font-size:15px;line-height:1.7;
+    background:rgba(217,119,6,.16);border:1px solid rgba(217,119,6,.5);color:#fbbf24}
+  .hist-date{margin:18px 0 8px;font-size:16px;color:var(--txt);border-left:3px solid var(--accent);padding-left:10px}
+  table{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:8px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:center}
+  th{background:var(--panel2);color:var(--dim);font-weight:500}
+  td.l{text-align:left}
+  .pos{color:var(--up)} .neg{color:var(--down)} .muted{color:var(--dim)}
+  .empty{color:var(--dim);padding:22px;text-align:center;font-size:15px}
+  a.home{color:var(--dim);text-decoration:none;font-size:14px}
+  a.home:hover{color:var(--accent)}
+  .strategy{margin:12px 20px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .strategy summary{cursor:pointer;padding:12px 16px;font-weight:600;font-size:14px;list-style:none;display:flex;align-items:center;gap:8px}
+  .strategy summary::-webkit-details-marker{display:none}
+  .strategy[open] summary{border-bottom:1px solid var(--line)}
+  .strategy .body{padding:14px 16px}
+  .strategy .note{font-size:12.5px;color:var(--dim);line-height:1.7;white-space:pre-line;background:rgba(88,166,255,.06);border-radius:8px;padding:10px 12px;margin-bottom:12px}
+  .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-bottom:12px}
+  .scard{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+  .scard .sn{font-weight:600;color:var(--txt)}
+  .scard .sw{float:right;color:var(--gold);font-weight:700}
+  .scard .sd{font-size:12px;color:var(--dim);margin:4px 0}
+  .scard .sb{font-size:11.5px;color:var(--accent)}
+  .excl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+  .excl .ec{background:rgba(255,91,91,.07);border:1px solid rgba(255,91,91,.25);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5}
+  .excl .ec b{color:var(--up)}
+  .src{font-size:11.5px;color:var(--dim);margin-top:8px;line-height:1.7}
+  .session-actions{margin:12px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  #loginModal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50}
+  #loginModal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:26px;width:390px}
+  #loginModal h3{margin:0 0 16px;font-size:20px}
+  #loginModal input{width:100%;margin:7px 0;padding:10px;font-size:16px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--txt)}
+  .err{color:var(--up);font-size:14px;min-height:18px}
+  /* ===== 合规：首屏常驻「一行」精简警示（不再铺满整屏） ===== */
+  .mini-risk{margin:14px 20px 0;padding:12px 18px;border-radius:10px;font-size:16px;line-height:1.7;
+    background:rgba(227,179,65,.09);border:1px solid rgba(227,179,65,.35);color:#f0d99a}
+  .mini-risk b{color:var(--gold)}
+  .mini-risk a{color:var(--accent);cursor:pointer;text-decoration:underline;font-weight:600}
+  /* ===== 合规：每部分独立功能模块（默认收起，点开后分卡片阅读） ===== */
+  .compliance{margin:26px 20px 30px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .compliance>summary{cursor:pointer;padding:16px 20px;font-size:17px;font-weight:700;color:var(--gold);
+    list-style:none;display:flex;align-items:center;gap:10px;background:rgba(227,179,65,.06)}
+  .compliance>summary::-webkit-details-marker{display:none}
+  .compliance[open]>summary{border-bottom:1px solid var(--line)}
+  .comp-wrap{padding:16px 20px 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px}
+  .comp-card{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--gold);
+    border-radius:10px;padding:16px 18px;font-size:15.5px;line-height:1.95;color:var(--txt)}
+  .comp-card h3{margin:0 0 10px;font-size:17px;color:var(--soft);font-weight:700}
+  .comp-card b{color:#ffd2a8;font-weight:700}
+  .comp-card ul{margin:8px 0;padding-left:22px}
+  .comp-card li{margin:6px 0}
+  .comp-card.warn{border-left-color:var(--up)}
+  .comp-card.warn h3{color:#ff9f9f}
+  .comp-card.doc{grid-column:1/-1}
+  .comp-card .docbody{max-height:460px;overflow:auto;font-size:15.5px;line-height:1.95}
+  .comp-card .docbody h4{color:var(--gold);margin:16px 0 6px;font-size:16px}
+  .comp-card .docbody h4:first-child{margin-top:0}
+  .comp-card .docbody p{margin:7px 0}
+  .comp-card .docbody .em{color:#ffb0b0;font-weight:700}
+  .comp-card .docbody .sign{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);color:var(--dim)}
+  .comp-card .core{margin-top:10px;padding:12px 14px;border-radius:8px;background:rgba(255,107,107,.08);
+    border:1px dashed rgba(255,107,107,.35);color:#ffd2d2}
+  .comp-card .tip{font-size:14px;color:var(--dim);margin-top:10px}
+  /* ===== 订阅期满·有价信息锁定态 ===== */
+  .lockbox{padding:30px 20px;text-align:center;border-radius:10px;
+    background:linear-gradient(135deg,rgba(227,179,65,.10),rgba(88,166,255,.06));
+    border:1px solid rgba(227,179,65,.45)}
+  .lockbox .ico{font-size:40px;line-height:1.2}
+  .lockbox .big{font-size:26px;font-weight:800;color:var(--gold);letter-spacing:1px;margin:10px 0 6px}
+  .lockbox .tip{font-size:16px;color:var(--dim);line-height:1.9}
+  .lockbox .sub{font-size:14px;color:var(--dim);margin-top:10px}
+  /* ===== 首屏：订阅成功滚动播报（不停滚动 · 悬停暂停） ===== */
+  .feed-bar{margin:14px 20px 0;border-radius:12px;overflow:hidden;display:flex;align-items:stretch;
+    background:linear-gradient(90deg,rgba(227,179,65,.13),rgba(88,166,255,.07));
+    border:1px solid rgba(227,179,65,.42)}
+  .feed-label{flex:none;display:flex;align-items:center;gap:8px;padding:0 18px;font-size:17px;font-weight:800;
+    color:var(--gold);background:rgba(227,179,65,.10);border-right:1px solid rgba(227,179,65,.30);white-space:nowrap}
+  .feed-viewport{flex:1;height:58px;overflow:hidden;position:relative}
+  .feed-track{will-change:transform}
+  .feed-item{height:58px;display:flex;align-items:center;gap:12px;padding:0 18px;font-size:17px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .feed-item .who{font-weight:700;color:var(--txt);flex:none}
+  .feed-item .acc{font-family:monospace;color:var(--dim);font-size:15px;flex:none}
+  .feed-item .plan{color:var(--gold);font-weight:700;flex:none}
+  .feed-item .ok{color:var(--down);font-weight:700;flex:none}
+  .feed-item .ago{margin-left:auto;color:var(--dim);font-size:15px;flex:none}
+  .feed-item.mine{background:rgba(227,179,65,.16)}
+  .feed-item.mine .who{color:var(--gold)}
+  .feed-mine-tag{background:var(--gold);color:#1a1205;border-radius:6px;padding:3px 10px;font-size:14px;font-weight:800;flex:none}
+  .feed-bar:hover .feed-track{animation-play-state:paused}
+  /* ===== 首屏：历史战绩 + 当日精选 两栏 ===== */
+  .hero{display:grid;grid-template-columns:minmax(340px,1fr) minmax(420px,1.25fr);gap:18px;margin-top:18px}
+  @media(max-width:1000px){.hero{grid-template-columns:1fr}}
+  .hero-sec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  .hero-sec h2{margin:0 0 14px;font-size:20px}
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px 10px;text-align:center}
+  .stat .v{font-size:30px;font-weight:800;color:var(--gold);line-height:1.15}
+  .stat .v.pos{color:var(--up)} .stat .v.neg{color:var(--down)}
+  .stat .k{font-size:14px;color:var(--dim);margin-top:6px}
+  .perf-note{margin-top:14px;font-size:14px;color:var(--dim);line-height:1.7}
+  .hist-details{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .hist-details>summary{cursor:pointer;padding:14px 18px;font-size:16px;font-weight:600;color:var(--accent);list-style:none}
+  .hist-details>summary::-webkit-details-marker{display:none}
+  .hist-details[open]>summary{border-bottom:1px solid var(--line)}
+  .hist-details .hbody{padding:6px 18px 18px}
+  /* 订阅播报：内容复制两遍，上滚 50% 实现无缝循环 */
+  @keyframes feedScroll{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+  .strategy{margin:14px 20px 0;border-radius:12px}
+  .strategy summary{font-size:16px;padding:14px 18px;color:var(--accent)}
+  .strategy .body{font-size:15px}
+</style>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0e1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" href="/icon-192.png"></head>
+<body>
+<header>
+  <h1>📈 天宇量化 · 桌面精选池</h1>
+  <span class="badge">双时段 · 多因子 · 智能优化</span>
+  <span style="flex:1"></span>
+  <button class="btn" id="btnFontSmall" title="缩小字号">A－</button>
+  <span id="fsLabel">标准</span>
+  <button class="btn" id="btnFontBig" title="放大字号">A＋</button>
+  <a class="home" href="/">← 返回主平台</a>
+  <button class="btn" id="btnRefresh">🔄 刷新今日池</button>
+<button class="btn" id="pwaInstallBtn" style="display:none;border-color:var(--gold);color:var(--gold)" onclick="installPWA()">📲 安装到手机/电脑</button></header>
+
+<div class="mini-risk">
+  ⚠️ <b>股市有风险，入市需谨慎！</b> 本软件信息仅供学习、研究与交流参考，<b>不作为买卖依据</b>；据此操作<b>盈亏自负</b>、一切后果由本人承担。
+  <a onclick="openCompliance();return false;">查看完整合规告知 →</a>
+</div>
+
+<div class="feed-bar" id="feedBar">
+  <div class="feed-label">🎉 订阅动态</div>
+  <div class="feed-viewport"><div class="feed-track" id="feedTrack"></div></div>
+</div>
+
+
+<div class="tabs">
+  <button class="tab active" data-tab="today">📊 今日精选池</button>
+  <button class="tab" data-tab="morning">🌅 9:30策略精选股池</button>
+  <button class="tab" data-tab="afternoon">🌇 两点半策略精选股池</button>
+  <button class="tab admin-only" data-tab="opt">🤖 智能优化模块</button>
+  <button class="tab admin-only" data-tab="push">📱 微信/QQ推送设置</button>
+  <button class="tab" data-tab="sub">💳 服务订阅</button>
+  <button class="tab" data-tab="settings">⚙️ 设置</button>
+</div>
+
+<!-- 客户可见：我的服务期状态条（member 也能看，仅展示自己的到期信息） -->
+<div id="mySubBar" style="display:none;margin:12px 20px 0;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:15px"></div>
+
+<!-- 今日精选池：首屏驾驶舱（历史战绩 + 当日精选票） -->
+<div class="tabpane active" id="pane-today">
+  <div class="hero">
+    <section class="hero-sec">
+      <h2>🏆 历史战绩 <span class="sub">模型复盘统计 · 近 120 天</span></h2>
+      <div class="stat-grid" id="perfGrid"><div class="empty">战绩加载中…</div></div>
+      <div class="perf-note" id="perfDetail" style="margin-top:12px"></div>
+      <div class="perf-note" style="margin-top:6px">⚠️ 历史战绩不代表未来表现，不构成投资建议；信息仅供学习、研究与交流参考。</div>
+    </section>
+    <section class="hero-sec">
+      <h2>📅 当日精选 Top5 <span class="sub" id="todayDate"></span></h2>
+      <div class="fallback-tip" id="fallbackTip" style="display:none"></div>
+      <div class="cards" id="todayCards"><div class="empty">加载中…</div></div>
+      <div class="notes" id="notes"></div>
+    </section>
+  </div>
+
+  <details class="hist-details">
+    <summary>📂 展开查看完整历史精选明细（按日期 / 时段复盘）</summary>
+    <div class="hbody">
+      <h2>🌅 9:30策略精选股池 · 历史战绩</h2>
+      <div id="historyWrap_morning"><div class="empty">加载中…</div></div>
+      <h2>🌇 两点半策略精选股池 · 历史战绩</h2>
+      <div id="historyWrap_afternoon"><div class="empty">加载中…</div></div>
+      <h2>📂 历史精选股池（未分时段旧数据）</h2>
+      <div id="historyWrap_other"><div class="empty">加载中…</div></div>
+    </div>
+  </details>
+</div>
+
+<!-- 早盘 9:30 策略 -->
+<div class="tabpane" id="pane-morning">
+  <h2>🌅 9:30策略精选股池 <span class="sub" id="morningTitle">早盘9:25后选出、9:30后买入（当日）</span></h2>
+  <div class="session-actions">
+    <button class="btn primary" id="btnGen_morning">🔄 生成 / 刷新该时段</button>
+    <span class="muted" id="morningMeta"></span>
+  </div>
+  <div class="cards" id="morningCards"><div class="empty">该时段精选池尚未生成，点击上方按钮。</div></div>
+</div>
+
+<!-- 两点半 策略 -->
+<div class="tabpane" id="pane-afternoon">
+  <h2>🌇 两点半策略精选股池 <span class="sub" id="afternoonTitle">今日尾盘买入、次日(T+1)卖出</span></h2>
+  <div class="session-actions">
+    <button class="btn primary" id="btnGen_afternoon">🔄 生成 / 刷新该时段</button>
+    <span class="muted" id="afternoonMeta"></span>
+  </div>
+  <div class="cards" id="afternoonCards"><div class="empty">该时段精选池尚未生成，点击上方按钮。</div></div>
+</div>
+
+<!-- 智能优化模块 -->
+<div class="tabpane" id="pane-opt">
+  <h2>🤖 智能优化模块 <span class="sub">基于历史战绩自动调整因子权重（汰劣存优）</span></h2>
+  <div id="optWrap"><div class="empty">加载中…</div></div>
+</div>
+
+<!-- 微信/QQ 推送设置 -->
+<div class="tabpane" id="pane-push">
+  <h2>📱 微信 / QQ 推送设置 <span class="sub">每日选股后自动把当日精选 Top5 推送到手机</span></h2>
+  <div style="padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);max-width:720px">
+    <div class="note" style="margin-bottom:12px;line-height:1.7">
+      🔑 <b>开发者管理</b>：你（zhaoxingliang88888 / 18113121905）可随时在此查看核实、修改所有接收人信息，点「＋添加接收人」把家人/朋友/客户加进来，选对通道填好密钥即可同时群发。<br>
+      ⚠️ <b>重要</b>：Server酱/PushPlus 的投递目标由<b>扫码生成的密钥</b>决定，备注里的微信号/手机号<b>不参与投递</b>——想推给谁，就用谁的微信扫码拿密钥。<br>
+      通道说明（都免费、手机可收）：<br>
+      ① <b>Server酱</b>：微信扫码 sct.ftqq.com 复制 SendKey（免费5条/天）。<br>
+      ② <b>PushPlus</b>：微信扫码 www.pushplus.plus 复制 token（需实名认证）。<br>
+      ③ <b>QQ邮箱</b>：QQ号@qq.com + QQ邮箱授权码（设置→账户→开启SMTP）；绑定微信提醒后微信同步收到。<br>
+      ④ <b>企业微信机器人</b>：建群加机器人，粘贴 Webhook 地址。
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+      <b style="font-size:14px">👥 接收人列表 <span class="muted" style="font-weight:400;font-size:12px">（点「＋添加」可同时推送多人，每人独立通道/密钥）</span></b>
+      <button class="btn primary" id="btnAddRecv">＋ 添加接收人</button>
+    </div>
+    <div id="recvList"></div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+      <label style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" id="pushEnabled"> <span>启用自动推送（每日 9:25 / 14:30 选股后自动群发给所有启用的接收人）</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" id="pushMorning" checked> <span>推送早盘精选（9:25）</span>
+        <input type="checkbox" id="pushAfternoon" checked> <span>推送两点半精选（14:30）</span>
+      </label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
+        <button class="btn primary" id="btnPushSave">💾 保存设置</button>
+        <button class="btn" id="btnPushTest">📤 群发测试（全部）</button>
+        <button class="btn" id="btnPushReveal">👁 核实完整信息（含密钥）</button>
+        <span id="pushMsg" style="font-size:13px;color:var(--dim);align-self:center"></span>
+      </div>
+      <pre id="revealBox" style="display:none;white-space:pre-wrap;word-break:break-all;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:10px;font-size:12px;line-height:1.6;max-height:360px;overflow:auto"></pre>
+    </div>
+  </div>
+</div>
+
+<!-- 服务订阅（客户 + 开发者共用页签；订阅通道对客户常开，期满也能重新订阅） -->
+<div class="tabpane" id="pane-sub">
+  <h2>💳 服务订阅 <span class="sub">订阅期满仍可在此重新订阅，订阅生效后有价信息自动解锁恢复</span></h2>
+
+  <!-- ===== 客户自助订阅区（member 可见） ===== -->
+  <div id="subMemberBox" class="member-only" style="padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);max-width:900px">
+    <div class="note" style="margin-bottom:12px;line-height:1.7">
+      📌 <b>订阅说明</b>：本订阅为<b>软件与数据技术服务</b>，订阅费与任何证券投资收益无关，不构成投资建议、不承诺收益。订阅时长越久越优惠，最低 7 天免费试用、按 1 个月起订阅。<br>
+      ⚠️ <b>股市有风险，入市需谨慎！</b>提交订阅申请后，由服务方确认到账并开通；<b>开通成功即有价信息自动解锁并恢复展示，无需手动刷新</b>。
+    </div>
+    <div id="mySubStatusBox" style="margin-bottom:14px;padding:10px 12px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:13px">读取服务状态中…</div>
+    <b style="font-size:14px">选择订阅方案</b>
+    <div id="mySubPlans" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0 12px"></div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button class="btn primary" id="btnMyOrder">📨 提交订阅申请</button>
+      <span id="myOrderMsg" style="font-size:13px;color:var(--dim)"></span>
+    </div>
+    <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:16px">
+      <b style="font-size:14px">📋 我的订阅申请</b>
+      <div id="myOrders" style="margin-top:8px;max-height:240px;overflow:auto"><div class="empty">加载中…</div></div>
+    </div>
+  </div>
+
+  <!-- ===== 开发者管理区（admin-only） ===== -->
+  <div id="subAdminBox" class="admin-only" style="padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);max-width:900px">
+    <div class="note" style="margin-bottom:14px;line-height:1.7">
+      💰 <b>订阅定价</b>：单位月费可调，订阅时长越久越优惠（参考 WPS / 百度网盘）。<b>7天免费试用</b>，最低按 1 个月订阅。所收费用为软件与数据技术服务费，不构成投资建议、不承诺收益。<br>
+      📌 <b>订阅联动</b>：确认开通后自动写入 ①客户 APP 账号服务有效期（期满仍可登录，仅锁定有价信息）②该客户作为推送接收人的服务起止日（期内才推送）③订阅记录永久留痕。<b>开通即刻自动解锁客户看板</b>。<br>
+      ⚙️ <b>单位月费</b>：<input id="subUnitPrice" type="number" min="1" step="1" style="width:90px;padding:4px 6px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px"> 元/月
+      <button class="btn" id="btnSubPrice" style="margin-left:6px">保存单价并重算</button>
+    </div>
+
+    <div style="border:1px solid rgba(227,179,65,.4);border-radius:8px;padding:12px;margin-bottom:16px;background:rgba(227,179,65,.05)">
+      <b style="font-size:14px;color:var(--gold)">🔔 待确认订阅申请（客户提交，确认到账后一键开通解锁）</b>
+      <div id="subPending" style="margin-top:8px;max-height:220px;overflow:auto"><div class="empty">加载中…</div></div>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px">
+      <label style="font-size:12px;min-width:180px">选择客户账号
+        <select id="subUser" style="width:100%;padding:7px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px"></select>
+      </label>
+      <label style="font-size:12px;min-width:150px">对应APP账号（推送接收人，选填）
+        <input id="subAccount" placeholder="默认同客户账号" style="width:100%;padding:7px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px">
+      </label>
+      <label style="font-size:12px;min-width:160px">起始日期（默认今天）
+        <input id="subStart" type="date" style="width:100%;padding:7px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px">
+      </label>
+    </div>
+    <div id="subPlans" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px"></div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+      <button class="btn primary" id="btnSubSubscribe">✅ 确认订阅开通</button>
+      <span id="subMsg" style="font-size:13px;color:var(--dim)"></span>
+    </div>
+    <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:14px">
+      <b style="font-size:14px">🧾 最近订阅记录</b>
+      <div id="subBills" style="margin-top:8px;max-height:260px;overflow:auto"><div class="empty">加载中…</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 设置（客户 + 开发者，按角色分区；参照主流证券 APP 设置项） -->
+<div class="tabpane" id="pane-settings">
+  <h2>⚙️ 设置 <span class="sub">账户资料 · 安全 · 服务订阅 · 合规告知 · 关于</span></h2>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;max-width:1000px">
+    <!-- 我的资料 -->
+    <section style="padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
+      <b style="font-size:14px">👤 我的资料 <span class="muted" style="font-weight:400;font-size:12px">（客户信息管理更新）</span></b>
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+        <label style="font-size:12px">登录账号<input id="setUser" disabled style="width:100%;padding:7px;margin-top:3px;background:var(--panel);color:var(--dim);border:1px solid var(--border);border-radius:6px"></label>
+        <label style="font-size:12px">昵称 / 显示名<input id="setNickname" placeholder="如 张先生" style="width:100%;padding:7px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px"></label>
+        <label style="font-size:12px">微信号（备注）<input id="setWxid" placeholder="如 zhaoxingliang88888" style="width:100%;padding:7px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px"></label>
+        <label style="font-size:12px">绑定手机号<input id="setPhone" placeholder="如 18113121905" style="width:100%;padding:7px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px"></label>
+        <label style="font-size:12px">备注说明<input id="setNote" placeholder="选填" style="width:100%;padding:7px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px"></label>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:4px">
+          <button class="btn primary" id="btnSetProfile">💾 保存资料</button>
+          <span id="setProfileMsg" style="font-size:12px;color:var(--dim)"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 账户安全 -->
+    <section style="padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
+      <b style="font-size:14px">🔐 账户安全</b>
+      <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+        <label style="font-size:12px">原密码<input id="setOldPwd" type="password" placeholder="修改本人密码需填" style="width:100%;padding:7px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px"></label>
+        <label style="font-size:12px">新密码（至少6位）<input id="setNewPwd" type="password" style="width:100%;padding:7px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px"></label>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:4px">
+          <button class="btn" id="btnSetPwd">🔑 修改密码</button>
+          <span id="setPwdMsg" style="font-size:12px;color:var(--dim)"></span>
+        </div>
+        <div style="border-top:1px solid var(--line);padding-top:10px;margin-top:6px">
+          <div style="font-size:12px;color:var(--dim)">服务订阅状态</div>
+          <div id="setSubStatus" style="font-size:13px;margin-top:4px">读取中…</div>
+        </div>
+        <div style="border-top:1px solid var(--line);padding-top:10px">
+          <div style="font-size:12px;color:var(--dim)">消息通知</div>
+          <div style="font-size:12px;margin-top:4px;color:var(--dim)">当日精选推送由服务方在「微信/QQ推送设置」统一配置，服务期内自动送达；期满后停止更新。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 开发者：客户信息管理 -->
+    <section class="admin-only" style="padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
+      <b style="font-size:14px">🛠️ 客户信息管理（开发者）</b>
+      <div style="font-size:12px;color:var(--dim);margin:6px 0 10px">核实/修改所有客户资料与服务期；点「载入」把客户资料填入左侧表单编辑。</div>
+      <div id="setUserList" style="max-height:260px;overflow:auto"><div class="empty">加载中…</div></div>
+    </section>
+
+    <!-- 关于与合规 -->
+    <section style="padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
+      <b style="font-size:17px">ℹ️ 关于与合规告知</b>
+      <div id="setAbout" style="font-size:14.5px;line-height:1.9;margin-top:8px;color:var(--txt)">加载中…</div>
+      <div style="margin-top:12px;padding:12px;border-radius:8px;background:rgba(255,107,107,.07);border:1px solid rgba(255,107,107,.30);font-size:14.5px;line-height:1.9;color:#e8d0d0">
+        <b style="color:var(--soft)">🚫 禁止行为（必读）</b><br>
+        本软件信息<b>仅供学习、研究与交流参考，不作为买卖依据</b>；据此操作<b>盈亏自负，一切不良后果由本人承担</b>。<br>
+        严禁利用本平台股票池信息<b>违法违规荐股、代人操作账户、代客理财、转发转售或组建收费群</b>。任何违禁行为导致的<b>全部不良后果与法律责任，均由违禁者本人独立承担</b>，与平台无关。<br>
+        <span style="color:var(--gold)">⚠️ 股市有风险，入市需谨慎！本平台未取得证券投资咨询资质，不构成投资建议。</span>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" onclick="document.getElementById('riskDoc').open=true;document.getElementById('riskDoc').scrollIntoView({behavior:'smooth'})">📜 查看完整风险揭示与免责条款</button>
+        <button class="btn" id="btnLogout">🚪 退出登录</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+
+<!-- 合规与风险告知：默认收起的功能模块，置于页尾，首屏先呈现战绩 / 精选 / 订阅动态 -->
+<details class="compliance" id="riskDoc">
+  <summary>📜 合规与风险告知（重要 · 点击展开全文：重要声明 / 禁止行为 / 客户本人告知 / 风险揭示书）</summary>
+  <div class="comp-wrap">
+<div class="comp-card">
+  <h3>⚠️ 股市有风险，入市需谨慎！</h3>
+  <div><b>重要声明</b>：本平台为量化技术研究与数据工具，所展示的"精选池"仅为多因子模型打分的技术研究结果，<b>不构成任何证券投资建议、推荐或买卖要约，不属于荐股服务</b>。本平台及运营方<b>未取得证券投资咨询业务资质</b>，不提供代客理财、不承诺收益、不保证盈利。订阅费用仅为<b>软件与数据技术服务费</b>，与任何证券投资收益无关。请独立判断、自主决策、风险自担、盈亏自负。</div>
+</div>
+
+<div class="comp-card warn">
+  <h3>🚫 禁止行为声明（违者后果自负）</h3>
+  <div>本平台信息<b>仅供本人学习研究与技术参考</b>。为遵守《证券法》及证券投资咨询相关监管规定，<b>明令禁止</b>任何用户实施下列行为：</div>
+  <ul>
+    <li><b>严禁</b>利用本平台股票池、精选结果、评分等信息，以任何形式向他人<b>荐股、提供证券投资建议、发布买卖指令或收益承诺</b>；</li>
+    <li><b>严禁</b>未经许可<b>代人操作证券账户、代客理财、代客下单、代理买卖</b>，或以任何名义代他人作出投资决策；</li>
+    <li><b>严禁</b>将本平台信息<b>转发、转售、公开发布、汇编传播</b>，或用于组建收费荐股群、付费课程、有偿咨询、商业性再分发；</li>
+    <li><b>严禁</b>冒用平台名义、伪造资质，或用于任何<b>违法违规的证券活动</b>及误导、欺诈他人的行为。</li>
+  </ul>
+  <div>⚖️ <b>责任归属</b>：上述任何违禁行为均属用户<b>个人行为，与平台无关</b>；由此产生的一切<b>不良后果与法律责任（含行政处罚、民事赔偿、刑事责任及第三方损失）</b>，<b>全部由违禁者本人独立承担</b>。平台一经发现有权立即暂停或终止服务、保留追究权利，且不承担任何连带责任。</div>
+</div>
+
+<div class="comp-card">
+  <h3>📌 致客户本人 · 信息用途限定与自主决策告知</h3>
+  <div>本软件所提供的全部信息（含股票池、精选结果、综合评分、因子、行情及资讯），<b>仅供广大投资者学习、研究与交流参考之用</b>，属于量化模型技术输出，<b>不构成任何证券买卖依据、投资决策依据、投资建议或收益承诺</b>。本平台不保证信息的准确性、完整性、及时性与适用性；任何历史结果、评分、排名均不代表未来表现。</div>
+  <div class="core">
+    <b>⚠️ 特别提示</b>：投资者应当基于自身独立判断、风险承受能力与投资经验自主决策、自行交易。<b>如据本软件信息直接或间接进行证券买卖操作，由此产生的全部投资亏损、交易损失及其他一切不良后果，均由客户本人独立、全部承担</b>，平台及运营方、开发方不承担任何责任，亦不提供任何形式的补偿、赔付或退款。<b>股市有风险，入市需谨慎！</b>
+  </div>
+  <div class="tip">✔ 登录或继续使用本软件，即视为您已阅读、充分理解并同意上述告知及《风险揭示书与免责条款》全部内容。</div>
+</div>
+
+<div class="comp-card doc">
+  <h3>📜 风险揭示书与免责条款（客户须知）</h3>
+  <div class="docbody">
+    <h4>一、服务性质与重要声明</h4>
+    <p>1. 本平台（"天宇.A股量化研究平台 / 桌面精选池"）系量化模型研究、行情数据展示与软件技术服务工具，仅供用户学习、研究与技术参考之用。</p>
+    <p>2. 平台展示的"精选池""综合评分""策略""因子"等结果，均为基于公开数据的程序化模型计算输出，<span class="em">不构成任何证券投资建议、证券推荐、买卖要约或收益承诺，不属于"荐股"服务</span>。</p>
+    <p>3. 平台运营方<span class="em">未取得中国证监会核发的证券投资咨询业务资格</span>，不从事证券投资咨询、证券经纪、资产管理、代客理财等需特许经营的业务，亦不以任何形式向用户提供个性化投资建议。</p>
+    <p>4. 用户支付的订阅费用，仅为获得本软件在数据展示、模型计算、信息推送等方面的<span class="em">技术服务使用权限</span>之对价，与任何证券交易、投资收益、投资盈亏<span class="em">无任何关联</span>，不因市场涨跌或投资结果而退还、折算或调整。</p>
+
+    <h4>二、投资风险揭示</h4>
+    <p>1. <b>市场风险</b>：证券市场受宏观经济、政策、利率、资金、情绪等多重因素影响，价格波动剧烈，可能导致本金重大损失。</p>
+    <p>2. <b>政策与制度风险</b>：监管规则、交易制度、涨跌幅限制、退市制度等变化，可能导致模型失效或策略不可用。</p>
+    <p>3. <b>流动性与交易风险</b>：个股可能出现停牌、跌停、流动性不足、无法成交等情形；涨跌停制度下可能无法按预期价格建仓或平仓。</p>
+    <p>4. <b>模型与数据风险</b>：模型基于历史规律与有限因子构建，存在过拟合、失效、逻辑缺陷的可能；<span class="em">历史回测与历史战绩不代表未来表现</span>，任何评分、排名、因子权重均不预示未来收益。</p>
+    <p>5. <b>数据来源风险</b>：行情、财务、资讯等数据来源于公开第三方渠道，可能存在延迟、缺失、错误或中断，平台不对其准确性、完整性、及时性作任何明示或默示担保。</p>
+    <p>6. <b>技术与系统风险</b>：因网络故障、设备故障、软件缺陷、电力中断、第三方接口变更、推送通道（微信/QQ/邮件等）限制或不可抗力，可能导致服务中断、数据延迟、消息未送达，平台不就此承担责任。</p>
+
+    <h4>三、信息用途限定、投资者适当性与自主决策</h4>
+    <p>1. <b>信息用途限定</b>：本平台提供的全部信息（含股票池、精选结果、综合评分、因子、行情及资讯）系量化模型技术输出，<span class="em">仅供广大投资者学习、研究与交流参考</span>，<span class="em">不构成任何证券买卖依据、投资决策依据、投资建议或收益承诺</span>；平台不保证信息的准确性、完整性、及时性与适用性，历史结果、评分与排名均不代表未来表现。</p>
+    <p>2. <b>投资者适当性</b>：用户应确认自身具备相应的风险识别能力、风险承受能力与合法资金来源，并已了解相关证券品种的交易规则与风险。</p>
+    <p>3. <b>自主决策、盈亏自负</b>：用户应<span class="em">基于独立判断自主决策、自行交易，并自行承担全部后果</span>。平台不参与、不干预用户的任何交易，不分享投资收益，亦不承担投资损失。<span class="em">凡据本平台信息直接或间接进行证券买卖操作，由此产生的全部投资亏损、交易损失及其他一切不良后果，均由用户本人独立、全部承担</span>，平台及运营方、开发方不承担任何责任，亦不提供任何形式的补偿、赔付或退款。</p>
+    <p>4. 用户不得将本平台输出用于任何违法违规的证券活动，或作为向第三方提供投资建议、代客理财、公开发布荐股信息的依据。</p>
+
+    <h4>四、禁止行为与责任归属（重点）</h4>
+    <p>为遵守《证券法》及证券投资咨询相关监管规定，用户<b>明令禁止</b>实施以下行为：<span class="em">① 利用本平台股票池/精选/评分等信息向他人荐股、提供证券投资建议、发布买卖指令或收益承诺；② 代人操作证券账户、代客理财、代客下单、代理买卖或代他人作出投资决策；③ 转发、转售、公开发布、汇编传播本平台信息，或用于组建收费荐股群、付费课程、有偿咨询、商业性再分发；④ 冒用平台名义、伪造资质或用于任何违法违规证券活动及误导、欺诈他人的行为。</span></p>
+    <p><b>责任归属</b>：上述行为均属用户个人行为，与平台无关；由此产生的一切不良后果与法律责任（含行政处罚、民事赔偿、刑事责任及第三方损失），<span class="em">全部由违禁者本人独立承担</span>。平台发现后有权立即暂停或终止服务、保留追究权利，且不承担任何连带责任。</p>
+
+    <h4>五、责任限制与免责</h4>
+    <p>1. 在法律允许的最大范围内，平台及其运营方、开发方对因使用或无法使用本服务而产生的任何直接、间接、附带、惩罚性或衍生损失（包括但不限于投资亏损、利润损失、数据丢失、商誉损失）不承担赔偿责任。</p>
+    <p>2. 平台不保证服务持续可用、不中断、无错误，亦不保证任何结果的准确性或适用性。</p>
+    <p>3. 平台内可能包含第三方数据或链接，平台不对第三方内容负责。</p>
+
+    <h4>六、订阅服务说明</h4>
+    <p>1. 订阅为按期限开通的软件技术服务使用权限。<b>期满后仍可正常登录并浏览界面与历史</b>，仅当日及历史的有价股票信息自动隐藏、停止更新，并显示"订阅期满，请解锁。"；重新订阅并确认到账后自动解锁恢复展示，用户可在「服务订阅」页自助续订。</p>
+    <p>2. "7天试用"为免费技术体验，不构成对服务效果或投资收益的任何承诺。</p>
+    <p>3. 订阅方案、单位月费与折扣梯度为软件技术服务定价，由运营方根据运营成本调整并公示。</p>
+
+    <h4>七、知识产权与条款变更</h4>
+    <p>1. 本软件、模型、页面及相关文档的一切知识产权归运营方所有，用户不得反向工程、破解、复制、转售或用于商业性再分发。</p>
+    <p>2. 运营方有权根据法律法规及运营需要修订本条款，修订后在平台公示即生效；用户继续使用视为接受修订内容。</p>
+    <p>3. 本条款的订立、履行与解释适用中华人民共和国法律；因本服务产生的争议，双方应友好协商，协商不成交由运营方所在地有管辖权的人民法院处理。</p>
+
+    <div class="sign">
+      <p><span class="em">⚠️ 股市有风险，入市需谨慎！</span>　理性投资，量力而行。</p>
+      <p>本人已充分阅读、理解并同意上述《风险揭示书与免责条款》全部内容，<span class="em">确认本软件信息仅供学习、研究与交流参考，不构成买卖依据；如据此信息进行证券买卖操作，由此造成的亏损及一切不良后果均由本人独立、全部承担</span>；并确认本服务不构成投资建议、不承诺收益，愿独立决策、风险自担、盈亏自负，且绝不利用本平台信息从事违法违规荐股、代客操作等行为。登录或继续使用本平台即视为已作出上述确认。</p>
+    </div>
+  </div>
+</div>
+  </div>
+</details>
+
+<details class="strategy admin-only" id="strategyBox">
+  <summary>📘 精选池策略说明（因子权重 · 硬性排除项 · 研究依据，点击展开）</summary>
+  <div id="strategyBody"><div class="empty">加载中…</div></div>
+</details>
+
+<div id="loginModal">
+  <div class="box">
+    <h3>登录以查看精选池</h3>
+    <input id="lu" placeholder="用户名" value="admin">
+    <input id="lp" type="password" placeholder="密码" value="Verify123456">
+    <div class="err" id="lerr"></div>
+    <button class="btn primary" style="width:100%" id="lbtn">登录</button>
+    <div style="margin-top:14px;font-size:13.5px;line-height:1.8;color:var(--dim);text-align:center">
+      ⚠️ 股市有风险，入市需谨慎！<br>信息仅供学习交流参考、<b>不作为买卖依据</b>；据此操作盈亏自负。<br>登录即表示已阅读并同意
+      <a href="#" style="color:var(--accent);text-decoration:none" onclick="document.getElementById('riskDoc').open=true;document.getElementById('riskDoc').scrollIntoView({behavior:'smooth'});return false;">《风险揭示书与免责条款》</a>。
+    </div>
+  </div>
+</div>
+
+<script>
+/* APP 可配置后端地址：网页版默认相对 /api；APK 内可在「设置服务器」填入公网/局域网地址 */
+const API=(function(){try{var u=localStorage.getItem("tyq_api_base");return (u&&u.replace(/\/+$/,"")||"")+"/api";}catch(e){return "/api";}})();
+const DEFAULT_CRED={username:"admin",password:"Verify123456"};
+const FACTORS=[
+  ["hot","热点主线"],["tech","技术面"],["capinv","资金介入度"],["activity","个股活跃度"],
+  ["flow","资金流"],["bid","竞价"],["news","消息政策"],["fund","基本面"],["liq","流动性"]
+];
+
+function tk(){return localStorage.getItem("tk")||"";}
+function setTk(t){localStorage.setItem("tk",t);}
+function role(){return localStorage.getItem("role")||"member";}
+function isAdmin(){return role()==="admin";}
+async function api(path,opts={}){
+  const headers=Object.assign({},opts.headers||{});
+  const t=tk(); if(t)headers["Authorization"]="Bearer "+t;
+  if(opts.body)headers["Content-Type"]="application/json";
+  const r=await fetch(API+path,{method:opts.method||"GET",headers,body:opts.body});
+  if(r.status===401){throw {unauth:true,status:401};}
+  let d=null; try{d=await r.json();}catch(e){}
+  return d;
+}
+async function login(cred){
+  const d=await api("/auth/login",{method:"POST",body:JSON.stringify(cred)});
+  if(d&&d.token){setTk(d.token);localStorage.setItem("role",d.role||"member");
+    localStorage.setItem("username",d.username||"");
+    if(d.content_locked){CONTENT_LOCKED=true;}
+    return d;}
+  return null;
+}
+
+function fmt(n,fix=2){if(n===null||n===undefined||(typeof n==="number"&&isNaN(n)))return "—";return Number(n).toFixed(fix);}
+function biz(n){n=Number(n);if(isNaN(n))return "muted";return n>=0?"pos":"neg";}
+
+function cardHtml(r,i){
+  // 客户(member)：只展示 代码/名称/评分/最新价/涨幅；技术细节仅开发者(admin)可见
+  if(!isAdmin()){
+    const pct=r["涨跌幅"], cls=biz(pct);
+    return `<div class="card">
+      <div class="rank">${i+1}</div>
+      <div class="code">${r.code}</div>
+      <div class="name">${r.name}</div>
+      <div class="score">${fmt(r.score)}<small> / 100</small></div>
+      <div class="meta">最新价：<b>${r["最新价"]||"—"}</b> ｜ 涨幅：<b class="${cls}">${pct!==undefined&&pct!==null?pct:"—"}</b></div>
+    </div>`;
+  }
+  const bars=FACTORS.map(([k,lab])=>{
+    const v=r[k+"_score"]??0;
+    return `<div class="line"><span class="lab">${lab}</span><span class="bar"><i style="width:${v}%"></i></span><span style="width:34px;text-align:right">${fmt(v,0)}</span></div>`;
+  }).join("");
+  return `<div class="card">
+    <div class="rank">${i+1}</div>
+    <div class="code">${r.code}</div>
+    <div class="name">${r.name}</div>
+    <div class="score">${fmt(r.score)}<small> / 100</small></div>
+    <div class="meta">主线：<b>${r.main_line||"—"}</b> ｜ 连板：<b>${r.consecutive_zt||0}</b> ｜ 20日涨停：<b>${r.zt_20d||0}</b></div>
+    ${bars}
+    <div class="reason">💡 ${r.reason||"—"}</div>
+  </div>`;
+}
+
+/* ===== 订阅期满·有价信息锁定态 ===== */
+let CONTENT_LOCKED=false, LOCK_TIP="订阅期满，请解锁。", UNLOCK_POLL=null;
+function lockHtml(){
+  return '<div class="lockbox"><div class="ico">🔒</div>'+
+    '<div class="big">'+esc(LOCK_TIP)+'</div>'+
+    '<div class="tip">您的订阅服务期已结束，有价股票信息已停止更新并隐藏。<br>'+
+    '请在「💳 服务订阅」页重新订阅；订阅生效后将<b>自动解锁并恢复展示</b>，无需手动刷新。</div>'+
+    '<div class="sub">⚠️ 股市有风险，入市需谨慎！本平台不构成投资建议。</div></div>';
+}
+function renderLockedAll(){
+  ["todayCards","morningCards","afternoonCards"].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=lockHtml();});
+  ["historyWrap_morning","historyWrap_afternoon","historyWrap_other"].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=lockHtml();});
+  const n=document.getElementById("notes"); if(n)n.innerHTML="";
+  const pg=document.getElementById("perfGrid");
+  if(pg)pg.innerHTML='<div class="empty" style="grid-column:1/-1">🔒 '+esc(LOCK_TIP)+'<br>续订成功后历史战绩自动恢复展示</div>';
+  clearPerfDetail();
+}
+
+function renderToday(d){
+  if(d&&d.locked){ CONTENT_LOCKED=true; if(d.lock_tip)LOCK_TIP=d.lock_tip;
+    document.getElementById("todayDate").textContent=""; renderLockedAll(); startUnlockPoll(); return; }
+  document.getElementById("todayDate").textContent=d.date?("（"+d.date+"）"):"";
+  const fbEl=document.getElementById("fallbackTip");
+  if(d.is_fallback){
+    fbEl.textContent="⚠️ "+(d.fallback_note||"非交易日，当前显示最近一个交易日的精选池");
+    fbEl.style.display="block";
+  }else{fbEl.textContent="";fbEl.style.display="none";}
+  const wrap=document.getElementById("todayCards");
+  if(d.board_cleared){
+    wrap.innerHTML='<div class="empty" style="padding:28px;text-align:center">🗓️ '+(d.message||"今日看板已清空，等待 9:25 智能选股自动写入当日精选。历史股池已完整保留，可到「历史」查看。")+'</div>';
+  }else if(!d.top5||!d.top5.length){
+    wrap.innerHTML='<div class="empty">今日精选池为空。可点击右上角「刷新今日池」，或到「9:30 / 两点半」页签生成双时段股池。</div>';
+  }else{
+    wrap.innerHTML=d.top5.map((r,i)=>cardHtml(r,i)).join("");
+  }
+  const notesEl=document.getElementById("notes");
+  if(d.notes&&d.notes.length){
+    notesEl.innerHTML="<div style='margin-top:8px;color:var(--gold)'>运行备注：</div>"+d.notes.map(n=>`<div>· ${n}</div>`).join("");
+  }else notesEl.innerHTML="";
+}
+
+function sessionTitle(s){
+  return s==="morning"?"🌅 9:30策略精选股池（早盘）"
+       : s==="afternoon"?"🌇 两点半策略精选股池（午后）"
+       : "📂 历史精选股池（未分时段旧数据）";
+}
+function groupByDate(rows){
+  const g={};
+  for(const r of rows){
+    const dt=String(r.date||"");
+    if(!dt) continue;
+    if(!g[dt]) g[dt]=[];
+    g[dt].push(r);
+  }
+  return g;
+}
+function renderOneSessionHistory(rows, session){
+  const wrap=document.getElementById("historyWrap_"+session);
+  if(!rows||!rows.length){wrap.innerHTML='<div class="empty">该时段暂无历史记录。</div>';return;}
+  const groups=groupByDate(rows);
+  const dates=Object.keys(groups).sort((a,b)=>b.localeCompare(a));
+  const isMorning=session==="morning";
+  let html="";
+  for(const dt of dates){
+    const list=groups[dt].sort((a,b)=>(a.rank||99)-(b.rank||99));
+    if(!isAdmin()){
+      // 客户历史：仅 代码/名称/综合分
+      html+=`<div class="hist-date">${dt}（${list.length} 只）</div><table>
+        <thead><tr><th>排名</th><th>代码</th><th>名称</th><th>综合分</th></tr></thead><tbody>`;
+      for(const r of list){
+        html+=`<tr><td>${r.rank||"—"}</td><td>${r.code}</td><td>${r.name}</td><td><b>${fmt(r.score)}</b></td></tr>`;
+      }
+      html+="</tbody></table>";
+      continue;
+    }
+    html+=`<div class="hist-date">${dt}（${list.length} 只）</div><table>
+      <thead><tr><th>排名</th><th>代码</th><th>名称</th><th>综合分</th><th>主线</th><th>连板</th>
+      ${isMorning?'<th>当日%</th>':''}<th>次1日%</th><th>次3日%</th><th>次5日%</th><th class="l">入选理由</th></tr></thead><tbody>`;
+    for(const r of list){
+      html+=`<tr>
+        <td>${r.rank}</td><td>${r.code}</td><td>${r.name}</td><td><b>${fmt(r.score)}</b></td>
+        <td>${r.main_line||"—"}</td><td>${r.consecutive_zt||0}</td>
+        ${isMorning?`<td class="${biz(r.day_ret)}">${fmt(r.day_ret)}</td>`:''}
+        <td class="${biz(r.next1)}">${fmt(r.next1)}</td>
+        <td class="${biz(r.next3)}">${fmt(r.next3)}</td>
+        <td class="${biz(r.next5)}">${fmt(r.next5)}</td>
+        <td class="l">${r.reason||"—"}</td></tr>`;
+    }
+    html+="</tbody></table>";
+  }
+  wrap.innerHTML=html;
+}
+function renderHistory(d){
+  if(d&&d.locked){ CONTENT_LOCKED=true; if(d.lock_tip)LOCK_TIP=d.lock_tip; renderLockedAll(); startUnlockPoll(); return; }
+  const recs=d.records||[];
+  const by={morning:[], afternoon:[], other:[]};
+  for(const r of recs){
+    const s=r.session;
+    if(s==="morning") by.morning.push(r);
+    else if(s==="afternoon") by.afternoon.push(r);
+    else by.other.push(r);
+  }
+  renderOneSessionHistory(by.morning,"morning");
+  renderOneSessionHistory(by.afternoon,"afternoon");
+  renderOneSessionHistory(by.other,"other");
+}
+
+/* 双时段：调用 run 接口生成并显示该时段 top5 */
+const SESSION_DATA={morning:null,afternoon:null};
+function renderSessionCards(session){
+  const wrap=document.getElementById(session+"Cards");
+  const metaEl=document.getElementById(session+"Meta");
+  if(CONTENT_LOCKED){ if(metaEl)metaEl.textContent=""; wrap.innerHTML=lockHtml(); return; }
+  const sd=SESSION_DATA[session];
+  if(sd&&sd.pool_name){ metaEl.textContent="股池："+sd.pool_name+(sd.data_asof?" ｜ 数据截至 "+sd.data_asof:""); }
+  if(!sd||!sd.top5||!sd.top5.length){
+    wrap.innerHTML='<div class="empty">该时段精选池尚未生成，点击上方「生成 / 刷新该时段」。</div>';
+  }else{
+    const warn=(sd.is_official===false)
+      ?'<div style="border:1px solid #e64340;color:#e64340;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:15px;font-weight:700">⚠️ 测试/排错池（非官方固化池）｜'+(sd.data_asof||'')+'｜不可作为实盘依据</div>':'';
+    wrap.innerHTML=warn+sd.top5.map((r,i)=>cardHtml(r,i)).join("");
+  }
+}
+async function genSession(session){
+  if(CONTENT_LOCKED){ alert(LOCK_TIP+"\n请先在「💳 服务订阅」页重新订阅。"); return; }
+  const btn=document.getElementById("btnGen_"+session);
+  btn.disabled=true; const old=btn.textContent; btn.textContent="生成中…";
+  try{
+    const r=await api("/stock_pick/run",{method:"POST",body:JSON.stringify({mode:"offline",session})});
+    if(r&&r.locked){ CONTENT_LOCKED=true; if(r.lock_tip)LOCK_TIP=r.lock_tip; renderLockedAll(); startUnlockPoll(); }
+    else if(r&&r.ok){ SESSION_DATA[session]={pool_name:r.pool_name,top5:r.top5,notes:r.notes,data_asof:r.data_asof,is_official:r.is_official,time_note:r.time_note}; renderSessionCards(session); }
+    else alert("生成失败："+(r&&(r.error||r.message)||"未知错误"));
+  }catch(e){ if(e&&e.unauth){showLogin();} else alert("生成失败："+(e&&e.message||e)); }
+  btn.disabled=false; btn.textContent=old;
+}
+
+/* 智能优化模块 */
+function renderOpt(o){
+  const wrap=document.getElementById("optWrap");
+  const base=o.weights_baseline||{};
+  const ov=o.weights_override||{};
+  const LABELS={hot:"热点主线",tech:"技术面",capinv:"资金介入度",activity:"个股活跃度",flow:"资金流",bid:"竞价",news:"消息政策",fund:"基本面",liq:"流动性"};
+  function getOv(k,sess){
+    sess=sess||"morning";
+    if(ov[sess]&&typeof ov[sess][k]==="number") return ov[sess][k];
+    if(ov.default&&typeof ov.default[k]==="number") return ov.default[k];
+    if(typeof ov[k]==="number") return ov[k];
+    return null;
+  }
+  function row(k){
+    const b=base[k]??0;
+    const vm=getOv(k,"morning"), va=getOv(k,"afternoon");
+    const pct=x=>typeof x==="number"?(x*100).toFixed(1)+"%":"—";
+    const seg=(lbl,v)=>v!==null?` / <b style="color:var(--gold)">${lbl} ${pct(v)}</b>`:"";
+    const ovHtml = seg("早盘",vm)+seg("两点半",va);
+    return `<div class="line"><span class="lab">${LABELS[k]||k}</span>
+      <span class="bar"><i style="width:${Math.min(100,b*100)}%"></i></span>
+      <span style="width:240px;text-align:right">基线 ${pct(b)}${ovHtml}</span></div>`;
+  }
+  const stats=o.history_stats||{};
+  function statBlock(sess){
+    const s=stats[sess]; const m=(o.sessions&&o.sessions[sess])||{};
+    return `<div class="scard"><div class="sn">${m.pool_name||sess}</div>
+      <div class="sd">目标：${m.target||"—"}</div>
+      <div class="sd">样本：${s? s.samples : 0} ｜ 胜率：${s? (s.winrate*100).toFixed(0)+"%" : "—"}</div>
+      <div class="sd">${sess==="morning" ? ("日均收益："+(s&&s.mean_day_ret!=null? s.mean_day_ret+"%":"—")) : ("次1日："+(s&&s.mean_next1!=null? s.mean_next1+"%":"—")+" ｜ 次3日："+(s&&s.mean_next3!=null? s.mean_next3+"%":"—"))}</div>
+    </div>`;
+  }
+  wrap.innerHTML=`<div style="margin-bottom:10px;font-size:13px;color:${o.active?'var(--down)':'var(--dim)'}">
+    当前状态：<b>${o.active?"✅ 已启用智能优化权重覆盖":"⚪ 未启用（沿用基线权重）"}</b>
+    ｜ 覆盖文件：${o.active?"data/weights_override.json":"—"}</div>
+    <div class="sgrid">${statBlock("morning")}${statBlock("afternoon")}</div>
+    <div style="font-size:13px;font-weight:600;margin:6px 0 8px">因子权重（基线 → 优化覆盖）</div>
+    ${(Object.keys(base)).map(row).join("")}
+    <div style="margin-top:14px"><button class="btn primary" id="btnOpt">🤖 运行智能优化（基于近7日战绩）</button> <span id="optMsg" style="font-size:12px;color:var(--dim)"></span></div>
+    <div class="src" style="margin-top:8px">说明：优化模块需累计 ≥10 条/时段的真实战绩后才会真正接管权重；当前样本不足时仅展示基线。</div>`;
+  document.getElementById("btnOpt").onclick=async function(){
+    this.disabled=true; const old=this.textContent; this.textContent="优化中…";
+    const msg=document.getElementById("optMsg"); msg.textContent="";
+    try{
+      const r=await api("/stock_pick/optimize_run",{method:"POST",body:JSON.stringify({days:7})});
+      msg.textContent = r&&r.ok ? "✅ 优化完成，请刷新本页查看权重覆盖" : "❌ "+(r&&r.error||"失败");
+      if(r&&r.ok) await loadOpt();
+    }catch(e){ msg.textContent="❌ "+(e&&e.message||e); }
+    this.disabled=false; this.textContent=old;
+  };
+}
+
+/* 微信/QQ 推送设置（多接收人 · 开发者可核实/修改/添加） */
+const CHAN_OPTS=[["serverchan","Server酱（微信）"],["pushplus","PushPlus（微信）"],["qq_email","QQ邮箱（SMTP）"],["wecom_bot","企业微信群机器人"]];
+const CAT_OPTS=["本人","家人","朋友","客户","其他"];
+let PUSH_RECV=[];  // 当前接收人列表
+
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function recvRow(r,i){
+  const opts=CHAN_OPTS.map(x=>'<option value="'+x[0]+'"'+((r.channel||"serverchan")===x[0]?" selected":"")+'>'+x[1]+'</option>').join("");
+  const cat=r.category||"其他";
+  const cats=CAT_OPTS.map(c=>'<option value="'+c+'"'+(cat===c?" selected":"")+'>'+c+'</option>').join("");
+  const masked=r.token_masked?('<span class="muted" style="font-size:11px">已保存：'+esc(r.token_masked)+'（留空则不修改）</span>'):"";
+  return '<div class="recv-item" data-i="'+i+'" style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;background:var(--panel2)">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'+
+      '<b style="font-size:13px">接收人 '+(i+1)+' <span class="muted" style="font-weight:400;font-size:11px">（'+esc(cat)+'）</span></b>'+
+      '<span style="display:flex;gap:6px">'+
+        '<button type="button" class="btn" style="padding:3px 10px;font-size:12px" onclick="testRecv('+i+')">📤 单测</button>'+
+        '<button type="button" class="btn" style="padding:3px 10px;font-size:12px" onclick="removeRecv('+i+')">🗑 删除</button>'+
+      '</span>'+
+    '</div>'+
+    '<div style="display:flex;flex-direction:column;gap:8px">'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+        '<label style="font-size:12px;flex:1;min-width:130px">备注名<input class="r-name" value="'+esc(r.name)+'" placeholder="如：本人微信 / 家人 / 张三" style="width:100%;padding:6px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px"></label>'+
+        '<label style="font-size:12px;min-width:90px">分类<select class="r-category" style="width:100%;padding:6px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px">'+cats+'</select></label>'+
+      '</div>'+
+      '<label style="font-size:12px">通道<select class="r-channel" style="width:100%;padding:6px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px">'+opts+'</select></label>'+
+      '<label style="font-size:12px">密钥 / 授权码 / Webhook<input class="r-token" type="password" value="'+esc(r.token||"")+'" placeholder="SendKey / token / 授权码 / Webhook" style="width:100%;padding:6px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px">'+masked+'</label>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+        '<label style="font-size:12px;flex:1;min-width:130px">微信号（备注）<input class="r-wxid" value="'+esc(r.wxid)+'" placeholder="如 zhaoxingliang88888" style="width:100%;padding:6px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px"></label>'+
+        '<label style="font-size:12px;flex:1;min-width:120px">绑定手机号（备注）<input class="r-phone" value="'+esc(r.phone)+'" placeholder="如 13800138000" style="width:100%;padding:6px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px"></label>'+
+      '</div>'+
+      '<label style="font-size:12px">QQ邮箱地址（仅QQ邮箱通道必填）<input class="r-mail" value="'+esc(r.sender||r.wxid||"")+'" placeholder="如 123456@qq.com" style="width:100%;padding:6px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px"></label>'+
+      '<label style="font-size:12px">备注说明<input class="r-note" value="'+esc(r.note)+'" placeholder="选填，如：家人微信扫码" style="width:100%;padding:6px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px"></label>'+
+      '<div style="border-top:1px dashed var(--border);padding-top:8px;margin-top:2px">'+
+        '<div style="font-size:12px;font-weight:600;margin-bottom:6px">💳 服务有效期（订阅时长）<span class="muted" style="font-weight:400"> 留空=永久；不在有效期内不推送</span></div>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+          '<label style="font-size:12px;flex:1;min-width:120px">生效日<input class="r-vfrom" type="date" value="'+esc(r.valid_from||"")+'" style="width:100%;padding:6px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px"></label>'+
+          '<label style="font-size:12px;flex:1;min-width:120px">到期日<input class="r-vuntil" type="date" value="'+esc(r.valid_until||"")+'" style="width:100%;padding:6px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px"></label>'+
+        '</div>'+
+        '<label style="font-size:12px;margin-top:6px;display:block">对应APP账号（选填）<input class="r-account" value="'+esc(r.account||"")+'" placeholder="客户登录APP的用户名" style="width:100%;padding:6px;margin-top:3px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px"></label>'+
+      '</div>'+
+      '<label style="display:flex;align-items:center;gap:6px;font-size:12px"><input class="r-enabled" type="checkbox"'+(r.enabled!==false?" checked":"")+'> 启用此接收人</label>'+
+    '</div>'+
+  '</div>';
+}
+function renderRecvs(){
+  const box=document.getElementById("recvList");
+  if(!PUSH_RECV.length){ box.innerHTML='<div class="empty" style="padding:14px">还没有接收人，点右上角「＋ 添加接收人」开始。</div>'; return; }
+  box.innerHTML=PUSH_RECV.map((r,i)=>recvRow(r,i)).join("");
+}
+function collectRecvs(){
+  document.querySelectorAll("#recvList .recv-item").forEach((el,i)=>{
+    const r=PUSH_RECV[i]; if(!r)return;
+    r.name=el.querySelector(".r-name").value;
+    r.category=el.querySelector(".r-category").value;
+    r.channel=el.querySelector(".r-channel").value;
+    r.token=el.querySelector(".r-token").value;
+    r.wxid=el.querySelector(".r-wxid").value;
+    r.phone=el.querySelector(".r-phone").value;
+    const mail=el.querySelector(".r-mail").value;
+    r.sender=mail; r.receiver=mail;
+    r.note=el.querySelector(".r-note").value;
+    r.valid_from=el.querySelector(".r-vfrom").value;
+    r.valid_until=el.querySelector(".r-vuntil").value;
+    r.account=el.querySelector(".r-account").value;
+    r.enabled=el.querySelector(".r-enabled").checked;
+  });
+}
+function addRecv(){
+  collectRecvs();
+  PUSH_RECV.push({name:"",category:"客户",channel:"serverchan",token:"",wxid:"",phone:"",sender:"",receiver:"",note:"",valid_from:"",valid_until:"",account:"",enabled:true});
+  renderRecvs();
+  const box=document.getElementById("recvList"); box.scrollTop=box.scrollHeight;
+}
+function removeRecv(i){
+  collectRecvs();
+  PUSH_RECV.splice(i,1);
+  renderRecvs();
+}
+async function testRecv(i){
+  collectRecvs();
+  const msg=document.getElementById("pushMsg");
+  msg.textContent="发送中…";
+  try{
+    const res=await api("/push/test",{method:"POST",body:JSON.stringify({target:i})});
+    msg.textContent=res&&res.ok?"✅ "+(res.message||"成功"):"❌ "+(res&&res.message||"失败");
+  }catch(e){ msg.textContent="❌ 测试失败："+(e&&e.message||e); }
+}
+async function revealPush(){
+  const out=document.getElementById("revealBox");
+  out.style.display="block";
+  out.textContent="读取中…";
+  try{
+    const d=await api("/push/reveal")||{};
+    const lines=["【开发者核实 · 完整推送配置】","",
+      "主通道："+(d.master&&d.master.channel||"")+"  主密钥："+(d.master&&d.master.token||"（无）"),
+      "开发者："+(d.owner&&d.owner.developer||"")+"  手机："+(d.owner&&d.owner.phone||""),"",
+      "接收人共 "+d.count+" 位："];
+    (d.receivers||[]).forEach((r,i)=>{
+      lines.push("--- 接收人 "+(i+1)+" ---");
+      lines.push("  分类："+(r.category||"")+"  备注名："+(r.name||""));
+      lines.push("  通道："+(r.channel||"")+"  密钥："+(r.token||"（无）"));
+      lines.push("  微信号："+(r.wxid||"")+"  手机："+(r.phone||""));
+      lines.push("  邮箱："+(r.sender||"")+"  启用："+(r.enabled!==false?"是":"否"));
+      lines.push("  APP账号："+(r.account||"（未绑定）")+"  服务期："+((r.valid_from||"不限")+" ~ "+(r.valid_until||"永久")));
+      if(r.note) lines.push("  说明："+r.note);
+    });
+    out.textContent=lines.join("\n");
+  }catch(e){ out.textContent="核实失败："+(e&&e.message||e); }
+}
+async function loadPushConfig(){
+  const msg=document.getElementById("pushMsg");
+  try{
+    const c=await api("/push/config")||{};
+    document.getElementById("pushEnabled").checked=!!c.enabled;
+    const sess=c.push_sessions||["morning","afternoon"];
+    document.getElementById("pushMorning").checked=sess.indexOf("morning")>=0;
+    document.getElementById("pushAfternoon").checked=sess.indexOf("afternoon")>=0;
+    PUSH_RECV=(c.receivers||[]).map(x=>Object.assign({},x,{token:""}));
+    renderRecvs();
+    msg.textContent="";
+  }catch(e){ msg.textContent="读取配置失败："+(e&&e.message||e); }
+}
+async function savePushConfig(){
+  const msg=document.getElementById("pushMsg");
+  try{
+    collectRecvs();
+    const sess=[];
+    if(document.getElementById("pushMorning").checked) sess.push("morning");
+    if(document.getElementById("pushAfternoon").checked) sess.push("afternoon");
+    const body={
+      enabled:document.getElementById("pushEnabled").checked,
+      push_sessions:sess,
+      receivers:PUSH_RECV.map(r=>({name:r.name,category:r.category,channel:r.channel,token:r.token,
+        wxid:r.wxid,phone:r.phone,sender:r.sender,receiver:r.receiver,note:r.note,
+        valid_from:r.valid_from,valid_until:r.valid_until,account:r.account,enabled:!!r.enabled}))
+    };
+    const r=await api("/push/config",{method:"POST",body:JSON.stringify(body)});
+    msg.textContent=r&&r.ok?("✅ 已保存 "+PUSH_RECV.length+" 位接收人"):"❌ 保存失败";
+    await loadPushConfig();
+  }catch(e){ msg.textContent="❌ 保存失败："+(e&&e.message||e); }
+}
+async function testPush(){
+  const msg=document.getElementById("pushMsg");
+  msg.textContent="群发测试中…";
+  try{
+    const r=await api("/push/test",{method:"POST",body:"{}"});
+    msg.textContent=r&&r.ok?"✅ "+(r.message||"测试推送成功"):"❌ "+(r&&r.message||"失败（请先保存配置）");
+  }catch(e){ msg.textContent="❌ 测试失败："+(e&&e.message||e); }
+}
+
+/* ===== 服务订阅管理（订阅模块） ===== */
+let SUB_PLANS=[], SUB_SELECTED=null;
+async function loadSub(){
+  const msg=document.getElementById("subMsg");
+  try{
+    const p=await api("/subscription/plans")||{};
+    SUB_PLANS=p.plans||[];
+    document.getElementById("subUnitPrice").value=p.unit_month_price;
+    // 客户下拉
+    let users=[];
+    try{ users=((await api("/admin/users"))||{}).users||[]; }catch(e){}
+    const sel=document.getElementById("subUser");
+    sel.innerHTML=users.filter(u=>u.role!=="admin").map(u=>'<option value="'+esc(u.username)+'">'+esc(u.username)+(u.expiry?'（当前到期:'+esc(u.expiry)+'）':'')+'</option>').join("");
+    if(!sel.value&&users.length) sel.value=(users.find(u=>u.role!=="admin")||{}).username||"";
+    // 订阅方案卡片
+    document.getElementById("subPlans").innerHTML=SUB_PLANS.map(p=>{
+      const desc=p.trial?("免费体验 "+p.days+" 天"):(p.discount<1?("省 "+fmt(p.saving,1)+" 元 · 月均 "+fmt(p.avg_month,2)):"原价订阅");
+      return '<div class="sub-plan'+(p.recommended?" rec":"")+'" data-id="'+esc(p.id)+'" style="cursor:pointer;padding:12px;border:1px solid '+(p.recommended?'var(--accent)':'var(--border)')+';border-radius:8px;background:var(--panel)">'+
+        '<div style="font-size:13px;font-weight:600">'+(p.recommended?"⭐ ":"")+esc(p.label)+'</div>'+
+        '<div style="font-size:22px;font-weight:700;color:var(--accent);margin:6px 0">'+esc(p.price_text)+'</div>'+
+        '<div style="font-size:11px;color:var(--dim)">'+esc(desc)+'</div></div>';
+    }).join("");
+    document.querySelectorAll("#subPlans .sub-plan").forEach(el=>el.onclick=()=>{
+      document.querySelectorAll("#subPlans .sub-plan").forEach(x=>x.style.outline="");
+      el.style.outline="2px solid var(--accent)";
+      SUB_SELECTED=el.dataset.id;
+    });
+    await loadSubBills();
+    await loadSubPending();
+    msg.textContent="";
+  }catch(e){ msg.textContent="❌ 定价加载失败："+(e&&e.message||e); }
+}
+async function loadSubBills(){
+  try{
+    const d=await api("/subscription/bills")||{};
+    const bs=d.bills||[];
+    if(!bs.length){ document.getElementById("subBills").innerHTML='<div class="empty">暂无订阅记录</div>'; return; }
+    document.getElementById("subBills").innerHTML='<table><thead><tr><th>时间</th><th>客户</th><th>套餐</th><th>订阅费</th><th>有效期</th><th>操作人</th></tr></thead><tbody>'+
+      bs.map(b=>'<tr><td>'+esc(b.ts||"")+'</td><td>'+esc(b.username||"")+'</td><td>'+esc(b.label||"")+'</td><td>¥'+fmt(b.price,2)+'</td><td>'+esc(b.valid_from||"")+' ~ '+esc(b.valid_until||"")+'</td><td>'+esc(b.admin||"")+'</td></tr>').join("")+'</tbody></table>';
+  }catch(e){ document.getElementById("subBills").innerHTML='<div class="empty">账单加载失败</div>'; }
+}
+async function doSubscribe(){
+  const msg=document.getElementById("subMsg");
+  const u=document.getElementById("subUser").value.trim();
+  if(!u){ msg.textContent="❌ 请先选择订阅客户账号"; return; }
+  if(!SUB_SELECTED){ msg.textContent="❌ 请先点选一个订阅方案"; return; }
+  msg.textContent="订阅开通中…";
+  try{
+    const body={username:u,plan_id:SUB_SELECTED,account:document.getElementById("subAccount").value.trim(),start_date:document.getElementById("subStart").value};
+    const r=await api("/subscription/subscribe",{method:"POST",body:JSON.stringify(body)});
+    if(r&&r.ok){ msg.textContent="✅ "+r.msg+(r.linked_receivers&&r.linked_receivers.length?("（已联动接收人："+r.linked_receivers.join("、")+"）"):""); await loadSub(); }
+    else msg.textContent="❌ "+(r&&r.msg||"开通失败");
+  }catch(e){ msg.textContent="❌ 开通失败："+(e&&e.message||e); }
+}
+async function saveUnitPrice(){
+  const msg=document.getElementById("subMsg");
+  const v=parseFloat(document.getElementById("subUnitPrice").value);
+  if(!(v>0)){ msg.textContent="❌ 单位月费必须是正数"; return; }
+  try{
+    const r=await api("/subscription/unit_price",{method:"POST",body:JSON.stringify({price:v})});
+    msg.textContent=r&&r.ok?"✅ "+r.msg:"❌ 保存失败";
+    if(r&&r.ok) await loadSub();
+  }catch(e){ msg.textContent="❌ 保存失败："+(e&&e.message||e); }
+}
+async function loadMySub(){
+  const bar=document.getElementById("mySubBar");
+  if(!bar||isAdmin()){ if(bar)bar.style.display="none"; return; }
+  try{
+    const d=await api("/subscription/status")||{};
+    const state=d.state, locked=!!d.content_locked;
+    if(d.lock_tip) LOCK_TIP=d.lock_tip;
+    CONTENT_LOCKED=locked;
+    const color=state==="active"?"#3fb950":(state==="permanent"?"var(--dim)":"#ff8080");
+    bar.style.display="block";
+    bar.innerHTML='<span style="color:var(--dim)">👤 '+esc(d.username||"")+' 的服务订阅：</span> <b style="color:'+color+'">'+esc(d.text||"—")+'</b>'+
+      (d.expiry?' <span style="color:var(--dim)">（到期日 '+esc(d.expiry)+'）</span>':'')+
+      (locked?' <b style="color:#ff8080;margin-left:8px">🔒 '+esc(LOCK_TIP)+'</b> '+
+        '<button class="btn primary" style="margin-left:8px;padding:3px 10px" onclick="showTab(\'sub\')">前往重新订阅</button>':'');
+    if(locked){ startUnlockPoll(); }
+    else { stopUnlockPoll(); }
+  }catch(e){ bar.style.display="none"; }
+}
+
+/* 订阅生效自动解锁：锁定态下轮询服务状态，一旦开通即刻恢复全部有价信息，无需手动刷新 */
+function startUnlockPoll(){
+  if(UNLOCK_POLL||isAdmin())return;
+  UNLOCK_POLL=setInterval(async()=>{
+    if(!CONTENT_LOCKED){ stopUnlockPoll(); return; }
+    try{
+      const d=await api("/subscription/status")||{};
+      if(!d.content_locked){
+        CONTENT_LOCKED=false; stopUnlockPoll();
+        SESSION_DATA.morning=null; SESSION_DATA.afternoon=null;
+        await loadMySub().catch(()=>{});
+        await loadToday(); await loadHistory(); await loadPerformance();
+        loadFeed();   // 本人刚订阅成功的信息立即进入滚动播报
+        renderSessionCards("morning"); renderSessionCards("afternoon");
+        if(document.getElementById("pane-sub")&&document.getElementById("pane-sub").classList.contains("active")) loadMyOrders();
+      }
+    }catch(e){}
+  },8000);
+}
+function stopUnlockPoll(){ if(UNLOCK_POLL){clearInterval(UNLOCK_POLL);UNLOCK_POLL=null;} }
+function showTab(t){
+  const b=document.querySelector('.tab[data-tab="'+t+'"]');
+  if(b)b.click();
+}
+
+/* ===== 客户自助订阅通道（订阅期满仍可访问） ===== */
+let MY_PLANS=[], MY_SELECTED=null;
+async function loadMySubPage(){
+  try{
+    const p=await api("/subscription/plans")||{};
+    MY_PLANS=p.plans||[];
+    const st=await api("/subscription/status")||{};
+    if(st.lock_tip)LOCK_TIP=st.lock_tip;
+    const locked=!!st.content_locked; CONTENT_LOCKED=locked;
+    const box=document.getElementById("mySubStatusBox");
+    if(locked){
+      box.innerHTML='<div style="font-size:16px;font-weight:800;color:#ff8080">🔒 '+esc(LOCK_TIP)+'</div>'+
+        '<div style="color:var(--dim);margin-top:4px">服务期已于 '+esc(st.expiry||"—")+' 结束，有价信息已停止更新。重新订阅并确认到账后将自动解锁。</div>';
+    }else{
+      box.innerHTML='<span style="color:var(--dim)">当前服务订阅：</span><b style="color:#3fb950">'+esc(st.text||"生效中")+'</b>'+
+        (st.expiry?' <span style="color:var(--dim)">（到期日 '+esc(st.expiry)+'）</span>':'')+
+        '<div style="color:var(--dim);margin-top:4px;font-size:12px">选择下方方案可提前续订，续订后服务期自动顺延。</div>';
+    }
+    document.getElementById("mySubPlans").innerHTML=MY_PLANS.map(p=>{
+      const desc=p.trial?("免费体验 "+p.days+" 天"):(p.discount<1?("省 "+fmt(p.saving,1)+" 元 · 月均 "+fmt(p.avg_month,2)):"原价订阅");
+      return '<div class="my-plan" data-id="'+esc(p.id)+'" style="cursor:pointer;padding:12px;border:1px solid '+(p.recommended?'var(--accent)':'var(--border)')+';border-radius:8px;background:var(--panel)">'+
+        '<div style="font-size:13px;font-weight:600">'+(p.recommended?"⭐ ":"")+esc(p.label)+'</div>'+
+        '<div style="font-size:22px;font-weight:700;color:var(--accent);margin:6px 0">'+esc(p.price_text)+'</div>'+
+        '<div style="font-size:11px;color:var(--dim)">'+esc(desc)+'</div></div>';
+    }).join("");
+    document.querySelectorAll("#mySubPlans .my-plan").forEach(el=>el.onclick=()=>{
+      document.querySelectorAll("#mySubPlans .my-plan").forEach(x=>x.style.outline="");
+      el.style.outline="2px solid var(--accent)"; MY_SELECTED=el.dataset.id;
+    });
+    await loadMyOrders();
+  }catch(e){ document.getElementById("mySubStatusBox").textContent="订阅信息加载失败："+(e&&e.message||e); }
+}
+async function loadMyOrders(){
+  const box=document.getElementById("myOrders"); if(!box)return;
+  try{
+    const d=await api("/subscription/orders")||{};
+    const os_=d.orders||[];
+    if(!os_.length){box.innerHTML='<div class="empty">暂无订阅申请</div>';return;}
+    const smap={pending:'<b style="color:var(--gold)">待确认到账</b>',confirmed:'<b style="color:#3fb950">已开通·已解锁</b>',cancelled:'<span style="color:var(--dim)">已取消</span>'};
+    box.innerHTML='<table><thead><tr><th>时间</th><th>方案</th><th>订阅费</th><th>状态</th><th>开通后有效期</th></tr></thead><tbody>'+
+      os_.map(o=>'<tr><td>'+esc(o.ts||"")+'</td><td>'+esc(o.label||"")+'</td><td>¥'+fmt(o.price,2)+'</td><td>'+(smap[o.status]||esc(o.status||""))+'</td><td>'+esc(o.valid_until?((o.valid_from||"")+" ~ "+o.valid_until):"—")+'</td></tr>').join("")+'</tbody></table>';
+  }catch(e){box.innerHTML='<div class="empty">申请记录加载失败</div>';}
+}
+async function submitMyOrder(){
+  const msg=document.getElementById("myOrderMsg");
+  if(!MY_SELECTED){msg.textContent="❌ 请先点选一个订阅方案";return;}
+  msg.textContent="提交中…";
+  try{
+    const r=await api("/subscription/order",{method:"POST",body:JSON.stringify({plan_id:MY_SELECTED})});
+    msg.textContent=r&&r.ok?"✅ "+r.msg:"❌ "+(r&&r.msg||"提交失败");
+    if(r&&r.ok){MY_SELECTED=null;await loadMyOrders();}
+  }catch(e){msg.textContent="❌ 提交失败："+(e&&e.message||e);}
+}
+async function loadSubPending(){
+  const box=document.getElementById("subPending"); if(!box)return;
+  try{
+    const d=await api("/subscription/orders/pending")||{};
+    const os_=d.orders||[];
+    if(!os_.length){box.innerHTML='<div class="empty">暂无待确认申请</div>';return;}
+    box.innerHTML='<table><thead><tr><th>时间</th><th>客户</th><th>方案</th><th>订阅费</th><th>操作</th></tr></thead><tbody>'+
+      os_.map(o=>'<tr><td>'+esc(o.ts||"")+'</td><td>'+esc(o.username||"")+'</td><td>'+esc(o.label||"")+'</td><td>¥'+fmt(o.price,2)+'</td>'+
+        '<td><button class="btn primary" style="padding:3px 8px" onclick="confirmSubOrder(\''+esc(o.id)+'\',false)">✅确认到账并开通</button> '+
+        '<button class="btn" style="padding:3px 8px" onclick="confirmSubOrder(\''+esc(o.id)+'\',true)">取消</button></td></tr>').join("")+'</tbody></table>';
+  }catch(e){box.innerHTML='<div class="empty">加载失败</div>';}
+}
+async function confirmSubOrder(oid,cancel){
+  if(!cancel&&!confirm("确认已收到该笔订阅费用并立即开通服务期？\n开通后该客户看板将自动解锁恢复展示。"))return;
+  const msg=document.getElementById("subMsg");
+  try{
+    const r=await api("/subscription/order/confirm",{method:"POST",body:JSON.stringify({order_id:oid,cancel:!!cancel})});
+    if(msg)msg.textContent=r&&r.ok?"✅ "+r.msg:"❌ "+(r&&r.msg||"操作失败");
+    await loadSubPending(); await loadSubBills();
+  }catch(e){if(msg)msg.textContent="❌ 操作失败："+(e&&e.message||e);}
+}
+
+/* ===== 设置模块（客户资料 / 安全 / 关于） ===== */
+function fillSettingsProfile(p){
+  document.getElementById("setUser").value=p.username||"";
+  document.getElementById("setNickname").value=p.nickname||"";
+  document.getElementById("setWxid").value=p.wxid||"";
+  document.getElementById("setPhone").value=p.phone||"";
+  document.getElementById("setNote").value=p.note||"";
+  SET_EDIT_USER=p.username;
+}
+let SET_EDIT_USER="";
+async function loadSettings(){
+  try{
+    const d=await api("/settings/profile")||{};
+    if(d&&d.profile){ fillSettingsProfile(d.profile); SET_EDIT_USER=d.profile.username; }
+  }catch(e){}
+  try{
+    const s=await api("/subscription/status")||{};
+    const el=document.getElementById("setSubStatus");
+    const locked=!!s.content_locked;
+    el.innerHTML='<b style="color:'+(locked?"#ff8080":"#3fb950")+'">'+esc(s.text||"—")+'</b>'+
+      (s.expiry?' <span class="muted">（到期 '+esc(s.expiry)+'）</span>':'')+
+      (locked?' <b style="color:#ff8080">🔒 有价信息已锁定</b>':'');
+  }catch(e){}
+  try{
+    const a=await api("/settings/about")||{};
+      document.getElementById("setAbout").innerHTML=
+        '<div>平台：'+esc(a.platform||"—")+'</div><div>版本：'+esc(a.version||"—")+'</div>'+
+        '<div>服务性质：'+esc(a.service||"—")+'</div>'+
+        '<div style="color:var(--gold);margin-top:6px">⚠️ '+esc(a.risk_tip||"")+'</div>'+
+        '<div style="margin-top:6px;color:#a9d1ff">📌 '+esc(a.user_notice||"")+'</div>'+
+        '<div style="color:var(--dim);margin-top:4px">'+esc(a.compliance||"")+'</div>';
+  }catch(e){}
+  if(isAdmin()) await loadSettingsUsers();
+}
+async function loadSettingsUsers(){
+  const box=document.getElementById("setUserList"); if(!box)return;
+  try{
+    const d=await api("/settings/users")||{};
+    const us=d.users||[];
+    if(!us.length){box.innerHTML='<div class="empty">暂无客户</div>';return;}
+    box.innerHTML='<table><thead><tr><th>账号</th><th>昵称</th><th>角色</th><th>服务期</th><th>状态</th><th>操作</th></tr></thead><tbody>'+
+      us.map(u=>'<tr><td>'+esc(u.username)+'</td><td>'+esc(u.nickname||"—")+'</td><td>'+esc(u.role)+'</td>'+
+        '<td>'+esc(u.expiry||"永久")+'</td><td>'+(u.content_locked?'<span style="color:#ff8080">已锁定</span>':'<span style="color:#3fb950">生效</span>')+'</td>'+
+        '<td><button class="btn" style="padding:2px 8px" onclick="loadOneUserProfile(\''+esc(u.username)+'\')">载入编辑</button></td></tr>').join("")+'</tbody></table>';
+  }catch(e){box.innerHTML='<div class="empty">客户列表加载失败</div>';}
+}
+async function loadOneUserProfile(u){
+  try{
+    const d=await api("/settings/profile?username="+encodeURIComponent(u))||{};
+    if(d&&d.profile){fillSettingsProfile(d.profile);SET_EDIT_USER=u;
+      document.getElementById("setProfileMsg").textContent="已载入 "+u+" 的资料，可修改后保存";}
+  }catch(e){}
+}
+async function saveSettingsProfile(){
+  const msg=document.getElementById("setProfileMsg");
+  const body={nickname:document.getElementById("setNickname").value,
+    wxid:document.getElementById("setWxid").value,
+    phone:document.getElementById("setPhone").value,
+    note:document.getElementById("setNote").value};
+  if(isAdmin()&&SET_EDIT_USER)body.username=SET_EDIT_USER;
+  msg.textContent="保存中…";
+  try{
+    const r=await api("/settings/profile",{method:"POST",body:JSON.stringify(body)});
+    msg.textContent=r&&r.ok?"✅ "+r.msg:"❌ "+(r&&r.msg||"保存失败");
+    if(r&&r.ok){ if(isAdmin())await loadSettingsUsers(); await loadMySub().catch(()=>{}); }
+  }catch(e){msg.textContent="❌ 保存失败："+(e&&e.message||e);}
+}
+async function saveSettingsPwd(){
+  const msg=document.getElementById("setPwdMsg");
+  const np=document.getElementById("setNewPwd").value;
+  if(!np||np.length<6){msg.textContent="❌ 新密码至少6位";return;}
+  const body={old_password:document.getElementById("setOldPwd").value,new_password:np};
+  if(isAdmin()&&SET_EDIT_USER&&SET_EDIT_USER!==localStorage.getItem("username"))body.username=SET_EDIT_USER;
+  msg.textContent="提交中…";
+  try{
+    const r=await api("/settings/password",{method:"POST",body:JSON.stringify(body)});
+    msg.textContent=r&&r.ok?"✅ "+r.msg:"❌ "+(r&&r.msg||"修改失败");
+    if(r&&r.ok){document.getElementById("setOldPwd").value="";document.getElementById("setNewPwd").value="";}
+  }catch(e){msg.textContent="❌ 修改失败："+(e&&e.message||e);}
+}
+function logout(){
+  localStorage.removeItem("tk");localStorage.removeItem("role");localStorage.removeItem("username");
+  stopUnlockPoll();location.reload();
+}
+
+async function loadStrategy(){
+  try{
+    const d=await api("/stock_pick/strategy");
+    if(!d)return;
+    const f=(d.factors||[]).map(x=>`<div class="scard"><span class="sw">${((x.weight||0)*100).toFixed(0)}%</span><div class="sn">${x.name}</div><div class="sd">${x.desc}</div><div class="sb">依据：${x.basis}</div></div>`).join("");
+    const e=(d.exclusions||[]).map(x=>`<div class="ec"><b>${x.name}</b>：${x.rule}<br><span style="color:var(--dim)">${x.reason}</span></div>`).join("");
+    const src=(d.research_sources||[]).map(s=>"· "+s).join("<br>");
+    document.getElementById("strategyBody").innerHTML=`<div class="body">
+      <div class="note">${d.note||""}</div>
+      <div style="font-size:13px;font-weight:600;margin:6px 0 8px">一、综合因子（权重合计100%）</div>
+      <div class="sgrid">${f}</div>
+      <div style="font-size:13px;font-weight:600;margin:6px 0 8px">二、硬性排除项</div>
+      <div class="excl">${e}</div>
+      <div class="src">研究借鉴：${src}</div>
+    </div>`;
+  }catch(e){ document.getElementById("strategyBody").innerHTML='<div class="body">策略说明加载失败</div>'; }
+}
+
+/* ===== 首屏体验：大字模式 / 合规折叠 / 订阅滚动播报 / 历史战绩 ===== */
+const FS_KEY="qp_font_scale", FS_STEPS=[1.0,1.15,1.3], FS_NAMES=["标准","大字","超大字"];
+let fsIdx=0;
+function applyFontScale(){
+  document.body.style.zoom=FS_STEPS[fsIdx];
+  const l=document.getElementById("fsLabel"); if(l)l.textContent=FS_NAMES[fsIdx];
+  try{localStorage.setItem(FS_KEY,String(fsIdx));}catch(e){}
+}
+function initFontScale(){
+  try{const v=parseInt(localStorage.getItem(FS_KEY)||"0",10); if(!isNaN(v))fsIdx=Math.max(0,Math.min(FS_STEPS.length-1,v));}catch(e){}
+  applyFontScale();
+  const s=document.getElementById("btnFontSmall"), b=document.getElementById("btnFontBig");
+  if(s)s.onclick=()=>{if(fsIdx>0){fsIdx--;applyFontScale();}};
+  if(b)b.onclick=()=>{if(fsIdx<FS_STEPS.length-1){fsIdx++;applyFontScale();}};
+}
+function openCompliance(){
+  const d=document.getElementById("riskDoc");
+  if(d){d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"});}
+}
+
+/* 订阅成功滚动播报：化名 + 脱敏账号；本人条目金色高亮并置顶，其余不停滚动 */
+function relTime(ts){
+  if(!ts)return "";
+  const t=new Date(String(ts).replace(/-/g,"/"));
+  if(isNaN(t.getTime()))return "";
+  const m=Math.max(0,Math.floor((Date.now()-t.getTime())/60000));
+  if(m<1)return "刚刚";
+  if(m<60)return m+"分钟前";
+  const h=Math.floor(m/60);
+  if(h<24)return h+"小时前";
+  return Math.floor(h/24)+"天前";
+}
+function feedItemHtml(x){
+  const mine=!!x.mine;
+  return '<div class="feed-item'+(mine?" mine":"")+'">'+
+    (mine?'<span class="feed-mine-tag">👤 您本人</span>':'')+
+    '<span class="who">'+esc(x.name||"")+'</span>'+
+    '<span class="acc">（'+esc(x.account||"")+'）</span>'+
+    '<span>刚刚订阅</span><span class="plan">【'+esc(x.plan||"")+'】</span>'+
+    '<span class="ok">服务已开通 ✅</span>'+
+    '<span class="ago">'+relTime(x.ts)+'</span></div>';
+}
+async function loadFeed(){
+  const track=document.getElementById("feedTrack"); if(!track)return;
+  try{
+    const d=await api("/subscription/feed")||{};
+    let items=(d.items||[]).slice();
+    if(!items.length){
+      track.style.animation="none";
+      track.innerHTML='<div class="feed-item"><span class="who">🎉 欢迎使用天宇量化 · 桌面精选池</span><span class="ok">祝您研究顺利 ✅</span></div>';
+      return;
+    }
+    // 本人订阅成功的信息置顶，确保客户本人第一眼即可辨识
+    items.sort((a,b)=>((b.mine?1:0)-(a.mine?1:0)));
+    const html=items.map(feedItemHtml).join("");
+    track.innerHTML=html+html;                       // 复制两遍，上滚 50% 无缝循环
+    track.style.animation="feedScroll "+(items.length*5)+"s linear infinite";
+  }catch(e){
+    track.style.animation="none";
+    track.innerHTML='<div class="feed-item"><span class="who">🎉 欢迎使用天宇量化 · 桌面精选池</span></div>';
+  }
+}
+
+/* 历史战绩：6 个大数字聚合统计（不含任何个股明细） */
+function statHtml(v,label,suffix,sign,digits){
+  let cls="",txt="—";
+  if(typeof v==="string"&&v){ txt=v; }                       // 日期等文本型指标
+  else if(v!==null&&v!==undefined&&v!==""&&!isNaN(Number(v))){
+    const n=Number(v);
+    txt=(sign&&n>0?"+":"")+fmt(n,digits===undefined?1:digits)+(suffix||"");
+    if(sign)cls=n>0?" pos":(n<0?" neg":"");
+  }
+  return '<div class="stat"><div class="v'+cls+'">'+txt+'</div><div class="k">'+label+'</div></div>';
+}
+function clearPerfDetail(){ const e=document.getElementById("perfDetail"); if(e)e.textContent=""; }
+async function loadPerformance(){
+  const el=document.getElementById("perfGrid"); if(!el)return;
+  try{
+    const d=await api("/stock_pick/performance")||{};
+    if(d.locked){
+      el.innerHTML='<div class="empty" style="grid-column:1/-1">🔒 '+esc(d.lock_tip||LOCK_TIP)+'<br>续订成功后历史战绩自动恢复展示</div>';
+      clearPerfDetail(); return;
+    }
+    if(!d.total_picks){
+      el.innerHTML='<div class="empty" style="grid-column:1/-1">暂无复盘数据 · 模型运行后将自动累计历史战绩</div>';
+      clearPerfDetail(); return;
+    }
+    const v=x=>(x===null||x===undefined||x==="")?null:x;
+    const upd=String(d.updated_at||"").slice(5)||"—";
+    el.innerHTML=[
+      statHtml(v(d.total_picks),"累计入选","只",false,0),
+      statHtml(v(d.covered_days),"覆盖交易日","天",false,0),
+      statHtml(v(d.scored),"复盘样本","只",false,0),
+      statHtml(v(d.win_rate_1d),"次日上涨率","%",false,1),
+      statHtml(v(d.best_next5),"最佳次5日涨幅","%",true,1),
+      statHtml(upd,"数据更新至","",false,0)
+    ].join("");
+    // 完整复盘收益（含负值）如实披露，仅调整视觉层级，不隐藏数据
+    const f=x=>(x===null||x===undefined||x==="")?"—":(Number(x)>0?"+":"")+fmt(x,2)+"%";
+    const det=document.getElementById("perfDetail");
+    if(det)det.textContent="完整复盘口径：次1日均涨 "+f(d.avg_next1)+" · 次3日 "+f(d.avg_next3)+" · 次5日 "+f(d.avg_next5)+"（以选出日收盘价为基准）";
+  }catch(e){ el.innerHTML='<div class="empty" style="grid-column:1/-1">战绩暂不可用</div>'; clearPerfDetail(); }
+}
+
+async function ensureAuth(){ if(tk())return true; return await login(DEFAULT_CRED).catch(()=>false); }
+function showLogin(){document.getElementById("loginModal").style.display="flex";}
+function hideLogin(){document.getElementById("loginModal").style.display="none";}
+
+async function loadToday(){ try{ renderToday(await api("/stock_pick/today")||{}); }catch(e){ if(e&&e.unauth){showLogin();return;} document.getElementById("todayCards").innerHTML='<div class="empty">加载失败：'+(e&&e.message||e)+'</div>'; } }
+async function loadHistory(){
+  try{
+    renderHistory(await api("/stock_pick/history?days=30")||{});
+  }catch(e){
+    const msg='<div class="empty">历史加载失败：'+(e&&e.message||e)+'</div>';
+    ["morning","afternoon","other"].forEach(s=>{
+      const el=document.getElementById("historyWrap_"+s);
+      if(el) el.innerHTML=msg;
+    });
+  }
+}
+async function loadOpt(){ try{ renderOpt(await api("/stock_pick/optimize_status")||{}); }catch(e){ if(e&&e.unauth){showLogin();return;} const msg=(e&&e.message)||(typeof e==="string"?e:"请确认已登录开发者账号后重试"); document.getElementById("optWrap").innerHTML='<div class="empty">优化模块加载失败：'+msg+'</div>'; } }
+
+/* Tab 切换 */
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  ["today","morning","afternoon","opt","push","sub","settings"].forEach(t=>{
+    document.getElementById("pane-"+t).classList.toggle("active", b.dataset.tab===t);
+  });
+  if(b.dataset.tab==="opt") loadOpt();
+  if(b.dataset.tab==="push") loadPushConfig();
+  if(b.dataset.tab==="sub"){ if(isAdmin()) loadSub(); else loadMySubPage(); }
+  if(b.dataset.tab==="settings") loadSettings();
+});
+
+document.getElementById("btnRefresh").onclick=async function(){
+  if(CONTENT_LOCKED){ alert(LOCK_TIP+"\n请先在「💳 服务订阅」页重新订阅。"); showTab("sub"); return; }
+  this.disabled=true; const old=this.textContent; this.textContent="生成中…";
+  try{
+    const r=await api("/stock_pick/run",{method:"POST",body:JSON.stringify({mode:"offline",session:"morning"})});
+    if(r&&r.locked){ CONTENT_LOCKED=true; if(r.lock_tip)LOCK_TIP=r.lock_tip; renderLockedAll(); startUnlockPoll(); }
+    await loadToday();
+  }catch(e){ if(e&&e.unauth){showLogin();} else alert("刷新失败："+(e&&e.message||e)); }
+  this.disabled=false; this.textContent=old;
+};
+document.getElementById("btnGen_morning").onclick=()=>genSession("morning");
+document.getElementById("btnGen_afternoon").onclick=()=>genSession("afternoon");
+document.getElementById("btnPushSave").onclick=savePushConfig;
+document.getElementById("btnPushTest").onclick=testPush;
+document.getElementById("btnAddRecv").onclick=addRecv;
+document.getElementById("btnPushReveal").onclick=revealPush;
+document.getElementById("btnSubSubscribe").onclick=doSubscribe;
+document.getElementById("btnSubPrice").onclick=saveUnitPrice;
+document.getElementById("btnMyOrder").onclick=submitMyOrder;
+document.getElementById("btnSetProfile").onclick=saveSettingsProfile;
+document.getElementById("btnSetPwd").onclick=saveSettingsPwd;
+document.getElementById("btnLogout").onclick=logout;
+document.getElementById("lbtn").onclick=async function(){
+  const u=document.getElementById("lu").value.trim();
+  const p=document.getElementById("lp").value;
+  const ok=await login({username:u,password:p}).catch(()=>false);
+  if(ok){hideLogin();await loadAll();}
+  else document.getElementById("lerr").textContent="登录失败，请检查凭据";
+};
+
+function applyRoleUI(){
+  const adm=isAdmin();
+  // 客户隐藏技术性模块（智能优化/推送设置/策略说明/开发者管理区），只保留 今日/早盘/两点半/历史/服务订阅客户区
+  document.querySelectorAll(".admin-only").forEach(el=>{el.style.display=adm?"":"none";});
+  // 开发者隐藏客户自助订阅区
+  document.querySelectorAll(".member-only").forEach(el=>{el.style.display=adm?"none":"";});
+  if(!adm){
+    // 若当前停在被隐藏的页签，切回今日
+    const act=document.querySelector(".tab.active");
+    if(act&&act.classList.contains("admin-only")){
+      document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+      document.querySelectorAll(".tabpane").forEach(x=>x.classList.remove("active"));
+      const t=document.querySelector('.tab[data-tab="today"]'); if(t)t.classList.add("active");
+      const p=document.getElementById("pane-today"); if(p)p.classList.add("active");
+    }
+  }
+}
+async function loadAll(){
+  applyRoleUI();
+  loadFeed();                        // 订阅成功滚动播报：登录即开始，不阻塞主流程
+  await loadMySub().catch(()=>{});
+  if(isAdmin()) await loadStrategy().catch(()=>{});
+  await loadToday();
+  await loadHistory();
+  await loadPerformance();           // 首屏历史战绩大数字
+}
+
+(async function(){
+  initFontScale();                   // 未登录时也生效，登录框同样看得清
+  setInterval(()=>{ if(tk()) loadFeed(); },60000);   // 每 60 秒拉取，新订阅自动进入滚屏
+  const authed=await ensureAuth();
+  if(!authed){showLogin();return;}
+  await loadAll();
+})();
+</script>
+
+<!-- PWA 安装与离线支持（独立原型，不改任何业务 API） -->
+<script>
+(function(){
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('/sw.js').catch(function(e){console.warn('SW注册失败',e);});
+  }
+  var deferredPrompt=null;
+  window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferredPrompt=e;
+    var b=document.getElementById('pwaInstallBtn'); if(b) b.style.display='inline-block';
+  });
+  window.installPWA=function(){
+    if(!deferredPrompt){ location.href='/manifest.webmanifest'; return; }
+    deferredPrompt.prompt(); deferredPrompt.userChoice.then(function(){deferredPrompt=null;});
+  };
+  window.addEventListener('appinstalled',function(){var b=document.getElementById('pwaInstallBtn'); if(b) b.style.display='none';});
+})();
+</script>
+
+<!-- APK 后端地址设置（本地存储，不碰业务API） -->
+<div id="srvBox" style="display:none;position:fixed;right:12px;bottom:70px;z-index:9999;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.5)">
+  <div style="font-size:13px;color:var(--gold);margin-bottom:6px">后端服务器地址</div>
+  <input id="srvInput" placeholder="http://192.168.1.10:8765 或 https://your.domain" style="width:240px;background:#0d1117;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px">
+  <div style="margin-top:8px;display:flex;gap:8px"><button class="btn" onclick="saveSrv()">保存</button><button class="btn" onclick="document.getElementById('srvBox').style.display='none'">关闭</button></div>
+  <div id="srvMsg" style="font-size:12px;color:var(--dim);margin-top:6px"></div>
+</div>
+<button id="srvBtn" style="position:fixed;right:12px;bottom:12px;z-index:9999;background:var(--panel2);color:var(--gold);border:1px solid var(--gold);border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer" onclick="document.getElementById('srvBox').style.display='block'">⚙️ 设置服务器</button>
+<script>
+function saveSrv(){var v=document.getElementById('srvInput').value.trim().replace(/\/+$/,'');try{localStorage.setItem('tyq_api_base',v);}catch(e){}document.getElementById('srvMsg').textContent='已保存：'+(v||'相对 /api')+'（刷新生效）';}
+(function(){try{document.getElementById('srvInput').value=localStorage.getItem('tyq_api_base')||'';}catch(e){}})();
+</script>
+</body>
+</html>
