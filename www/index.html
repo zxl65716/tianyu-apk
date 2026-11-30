@@ -1363,9 +1363,20 @@ document.getElementById("btnLogout").onclick=logout;
 document.getElementById("lbtn").onclick=async function(){
   const u=document.getElementById("lu").value.trim();
   const p=document.getElementById("lp").value;
-  const ok=await login({username:u,password:p}).catch(()=>false);
-  if(ok){hideLogin();await loadAll();}
-  else document.getElementById("lerr").textContent="登录失败，请检查凭据";
+  const errEl=document.getElementById("lerr");
+  errEl.textContent="正在连接服务器…";
+  let d,netErr=null;
+  try{ d=await login({username:u,password:p}); }
+  catch(e){ netErr=e; }
+  if(d){ hideLogin(); await loadAll(); return; }
+  // 区分：网络/地址问题 vs 凭据问题
+  if(netErr&&netErr.unauth){
+    errEl.textContent="登录失败，请检查账号密码";
+  }else if(netErr){
+    errEl.innerHTML='<span style="color:#e64340">⚠️ 无法连接服务器，请点右下角「⚙️ 设置服务器」确认地址是否正确/未失效</span>';
+  }else{
+    errEl.textContent="登录失败，请检查账号密码";
+  }
 };
 
 function applyRoleUI(){
