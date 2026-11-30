@@ -19,8 +19,8 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: 设置 Android SDK (Setup Android SDK)
-        uses: android-actions/setup-android@v3
+      # 说明：ubuntu-latest 已预装完整 Android SDK 且设好 ANDROID_HOME，
+      # 无需 android-actions/setup-android（该 action 的 sdkmanager tools 命令在新版已废弃会失败）。
 
       - name: 安装 Gradle 依赖 (Install dependencies)
         run: npm install
