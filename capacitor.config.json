@@ -1,0 +1,17 @@
+{
+  "appId": "com.tianyu.quant.pool",
+  "appName": "天宇精选",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "backgroundColor": "#0e1117"
+    },
+    "StatusBar": {
+      "style": "DARK"
+    }
+  }
+}
