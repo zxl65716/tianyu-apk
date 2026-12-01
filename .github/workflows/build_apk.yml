@@ -63,8 +63,9 @@ jobs:
             && echo "[OK] AndroidManifest 含 networkSecurityConfig" \
             || (echo "[FAIL] 缺 networkSecurityConfig"; exit 1)
           ls -l android/app/src/main/res/xml/network_security_config.xml
-          grep -q 'tyq-patch' android/app/src/main/assets/public/index.html \
-            && echo "[OK] 前端补丁已进 APK 资源" \
+          # 判断与 patch_frontend.py 一致：源码自带修复(r.ok===false) 或 注入补丁(tyq-patch) 二者有其一即可
+          grep -qE 'tyq-patch|r\.ok ?=== ?false' android/app/src/main/assets/public/index.html \
+            && echo "[OK] 前端刷新错误提示已在 APK 资源中" \
             || (echo "[FAIL] 前端补丁未进 APK 资源"; exit 1)
 
       - name: 上传 APK (Upload artifact)
