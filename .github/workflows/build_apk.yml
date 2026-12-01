@@ -6,6 +6,10 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+# 发布 Release 需要写权限
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,11 +29,21 @@ jobs:
       - name: 安装 Gradle 依赖 (Install dependencies)
         run: npm install
 
+      # 前端健壮性补丁必须在 cap sync 之前跑（sync 会把 www/ 拷进 android 工程）
+      - name: 前端健壮性补丁 (Patch frontend)
+        run: python3 patch_frontend.py
+
       - name: 初始化 Android 平台 (Add Android platform)
         run: npx cap add android || true
 
       - name: 同步 Capacitor 资源 (Sync)
         run: npx cap sync android
+
+      # 关键：允许 Android 9+ 明文 HTTP，否则 http://43.136.239.229:8765 会被系统拦截，
+      # 表现为 App 内全部模块 fetch 报 TypeError: Failed to fetch。
+      # allowMixedContent 只管 WebView 混合内容，管不了系统层 cleartext，所以必须改 Manifest。
+      - name: 允许 Android 明文 HTTP (Allow cleartext HTTP)
+        run: python3 allow_cleartext.py
 
       - name: 赋予 gradlew 执行权限
         run: chmod +x android/gradlew
@@ -37,9 +51,40 @@ jobs:
       - name: 构建 Debug APK (Build APK)
         run: cd android && ./gradlew assembleDebug --no-daemon
 
+      # 构建后硬校验：注配置真的进了源码工程，避免"构建成功但限制没生效"
+      - name: 校验明文HTTP与补丁 (Verify patch & cleartext)
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          ls -l "$APK"
+          grep -q 'usesCleartextTraffic="true"' android/app/src/main/AndroidManifest.xml \
+            && echo "[OK] AndroidManifest 含 usesCleartextTraffic" \
+            || (echo "[FAIL] AndroidManifest 缺 usesCleartextTraffic"; exit 1)
+          grep -q 'network_security_config' android/app/src/main/AndroidManifest.xml \
+            && echo "[OK] AndroidManifest 含 networkSecurityConfig" \
+            || (echo "[FAIL] 缺 networkSecurityConfig"; exit 1)
+          ls -l android/app/src/main/res/xml/network_security_config.xml
+          grep -q 'tyq-patch' android/app/src/main/assets/public/index.html \
+            && echo "[OK] 前端补丁已进 APK 资源" \
+            || (echo "[FAIL] 前端补丁未进 APK 资源"; exit 1)
+
       - name: 上传 APK (Upload artifact)
         uses: actions/upload-artifact@v4
         with:
           name: 天宇精选_APK_debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      # 发布到固定 tag 的 Release，得到免登录、地址永不变化的下载链接：
+      # https://github.com/zxl65716/tianyu-apk/releases/download/apk-latest/tianyu_debug_v3.apk
+      - name: 发布到 Release (Publish release)
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk ./tianyu_debug_v3.apk
+          gh release delete apk-latest --yes --cleanup-tag --repo "${{ github.repository }}" || true
+          gh release create apk-latest ./tianyu_debug_v3.apk \
+            --repo "${{ github.repository }}" \
+            --title "天宇精选 APK 最新构建" \
+            --notes "自动构建 $(date -u '+%Y-%m-%d %H:%M UTC') / commit ${{ github.sha }}"
+          echo "下载地址: https://github.com/${{ github.repository }}/releases/download/apk-latest/tianyu_debug_v3.apk"
