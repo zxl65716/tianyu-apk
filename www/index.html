@@ -616,7 +616,18 @@ function renderToday(d){
   }
   const notesEl=document.getElementById("notes");
   if(d.notes&&d.notes.length){
-    notesEl.innerHTML="<div style='margin-top:8px;color:var(--gold)'>运行备注：</div>"+d.notes.map(n=>`<div>· ${n}</div>`).join("");
+    /* 手机端友好化：技术细节默认折叠，用户先看懂人话，排障时再展开原文 */
+    const TECH=/(RemoteDisconnected|Connection aborted|Remote end closed|Connection reset|Timeout|Traceback|Error:|Exception| refused|timed out)/i;
+    const good=d.notes.filter(n=>!TECH.test(n));
+    const tech=d.notes.filter(n=>TECH.test(n));
+    let h="<div style='margin-top:8px;color:var(--gold)'>📌 数据说明</div>";
+    h+=good.map(n=>`<div>· ${esc(n)}</div>`).join("");
+    if(tech.length){
+      h+="<div style='margin-top:5px;font-size:13px;color:var(--dim)'>部分实时数据源暂不稳定，评分已用可用数据计算，不影响已固化股池。</div>";
+      h+="<details style='margin-top:5px;font-size:12px;color:var(--dim)'><summary>查看技术详情（排障用）</summary>"
+        +tech.map(n=>`<div style="margin-top:3px;word-break:break-all">· ${esc(n)}</div>`).join("")+"</details>";
+    }
+    notesEl.innerHTML=h;
   }else notesEl.innerHTML="";
 }
 
@@ -710,7 +721,13 @@ async function genSession(session){
     const r=await api("/stock_pick/run",{method:"POST",body:JSON.stringify({mode:"offline",session})});
     if(r&&r.locked){ CONTENT_LOCKED=true; if(r.lock_tip)LOCK_TIP=r.lock_tip; renderLockedAll(); startUnlockPoll(); }
     else if(r&&r.ok){ SESSION_DATA[session]={pool_name:r.pool_name,top5:r.top5,notes:r.notes,data_asof:r.data_asof,is_official:r.is_official,time_note:r.time_note}; renderSessionCards(session); }
-    else alert("生成失败："+(r&&(r.error||r.message)||"未知错误"));
+    else {
+      const raw=(r&&(r.error||r.message)||"");
+      /* 手机端友好化：固化池尚未生成属于正常等待，给人话提示；其余错误保留原文便于排障 */
+      if(/固化池尚未生成/.test(raw)){
+        alert("当前时段的股池还没生成。\n\n早盘池在交易日 9:27 自动生成，午后池在 14:30 自动生成。\n现在是盘前/非生成时段，请稍后再看或查看「今日精选池」。");
+      }else alert("生成失败："+raw);
+    }
   }catch(e){ if(e&&e.unauth){showLogin();} else alert("生成失败："+(e&&e.message||e)); }
   btn.disabled=false; btn.textContent=old;
 }
@@ -1347,7 +1364,10 @@ document.getElementById("btnRefresh").onclick=async function(){
     else if(r&&r.ok===false){
       /* 固化池护栏：后端返回 ok:false 不是故障，是「该时段固化池还没生成」。
          以前这里没判断，错误被吞掉 → 用户看到按钮「没反应」。现在如实告知。 */
-      alert("刷新未完成：\n\n"+(r.error||r.message||"该时段固化池尚未生成")+"\n\n（这是正常保护：不会用旧数据顶替，也不会重复推送）");
+      const raw=r.error||r.message||"";
+      if(/固化池尚未生成/.test(raw)){
+        alert("当前时段的股池还没生成。\n\n早盘池 9:27、午后池 14:30 自动更新。\n请稍后再看——直接查看不会推送，也不会用旧数据顶替。");
+      }else alert("刷新未完成："+raw);
     }
     await loadToday();
   }catch(e){
@@ -1448,7 +1468,7 @@ async function loadAll(){
   <div style="margin-top:8px;display:flex;gap:8px"><button class="btn" onclick="saveSrv()">保存</button><button class="btn" onclick="document.getElementById('srvBox').style.display='none'">关闭</button></div>
   <div id="srvMsg" style="font-size:12px;color:var(--dim);margin-top:6px"></div>
 </div>
-<button id="srvBtn" style="position:fixed;right:12px;bottom:12px;z-index:9999;background:var(--panel2);color:var(--gold);border:1px solid var(--gold);border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer" onclick="document.getElementById('srvBox').style.display='block'">⚙️ 设置服务器</button>
+<button id="srvBtn" title="设置服务器" style="position:fixed;right:10px;bottom:10px;z-index:9999;width:30px;height:30px;line-height:28px;text-align:center;background:var(--panel2);color:var(--dim);border:1px solid var(--line);border-radius:50%;padding:0;font-size:14px;cursor:pointer;opacity:.55" onclick="document.getElementById('srvBox').style.display='block'">⚙</button>
 <script>
 function saveSrv(){var v=document.getElementById('srvInput').value.trim().replace(/\/+$/,'');try{localStorage.setItem('tyq_api_base',v);}catch(e){}document.getElementById('srvMsg').textContent='已保存：'+(v||'相对 /api')+'（刷新生效）';}
 (function(){try{document.getElementById('srvInput').value=localStorage.getItem('tyq_api_base')||'';}catch(e){}})();
