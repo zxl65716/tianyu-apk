@@ -1344,8 +1344,16 @@ document.getElementById("btnRefresh").onclick=async function(){
   try{
     const r=await api("/stock_pick/run",{method:"POST",body:JSON.stringify({mode:"offline",session:"morning"})});
     if(r&&r.locked){ CONTENT_LOCKED=true; if(r.lock_tip)LOCK_TIP=r.lock_tip; renderLockedAll(); startUnlockPoll(); }
+    else if(r&&r.ok===false){
+      /* 固化池护栏：后端返回 ok:false 不是故障，是「该时段固化池还没生成」。
+         以前这里没判断，错误被吞掉 → 用户看到按钮「没反应」。现在如实告知。 */
+      alert("刷新未完成：\n\n"+(r.error||r.message||"该时段固化池尚未生成")+"\n\n（这是正常保护：不会用旧数据顶替，也不会重复推送）");
+    }
     await loadToday();
-  }catch(e){ if(e&&e.unauth){showLogin();} else alert("刷新失败："+(e&&e.message||e)); }
+  }catch(e){
+    if(e&&e.unauth){showLogin();}
+    else alert("刷新失败："+(e&&e.message||e)+"\n\n若是 Failed to fetch，请点右下角 ⚙ 齿轮确认服务器地址可访问。");
+  }
   this.disabled=false; this.textContent=old;
 };
 document.getElementById("btnGen_morning").onclick=()=>genSession("morning");
