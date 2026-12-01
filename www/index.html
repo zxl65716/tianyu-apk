@@ -1468,7 +1468,7 @@ async function loadAll(){
   <div style="margin-top:8px;display:flex;gap:8px"><button class="btn" onclick="saveSrv()">保存</button><button class="btn" onclick="document.getElementById('srvBox').style.display='none'">关闭</button></div>
   <div id="srvMsg" style="font-size:12px;color:var(--dim);margin-top:6px"></div>
 </div>
-<button id="srvBtn" title="设置服务器" style="position:fixed;right:10px;bottom:10px;z-index:9999;width:30px;height:30px;line-height:28px;text-align:center;background:var(--panel2);color:var(--dim);border:1px solid var(--line);border-radius:50%;padding:0;font-size:14px;cursor:pointer;opacity:.55" onclick="document.getElementById('srvBox').style.display='block'">⚙</button>
+<button id="srvBtn" title="设置服务器地址" style="position:fixed;right:12px;bottom:12px;z-index:9999;background:var(--panel2);color:var(--gold);border:1px solid var(--line);border-radius:16px;padding:5px 10px;font-size:12px;cursor:pointer;opacity:.85" onclick="document.getElementById('srvBox').style.display='block'">⚙ 设置服务器</button>
 <script>
 function saveSrv(){var v=document.getElementById('srvInput').value.trim().replace(/\/+$/,'');try{localStorage.setItem('tyq_api_base',v);}catch(e){}document.getElementById('srvMsg').textContent='已保存：'+(v||'相对 /api')+'（刷新生效）';}
 (function(){try{document.getElementById('srvInput').value=localStorage.getItem('tyq_api_base')||'';}catch(e){}})();
