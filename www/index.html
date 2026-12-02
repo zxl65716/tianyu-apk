@@ -191,7 +191,10 @@
   <button class="tab admin-only" data-tab="opt">🤖 智能优化模块</button>
   <button class="tab admin-only" data-tab="push">📱 微信/QQ推送设置</button>
   <button class="tab" data-tab="sub">💳 服务订阅</button>
+  <button class="tab" data-tab="service">💁 客服</button>
+  <button class="tab" data-tab="comments">💬 留言区</button>
   <button class="tab" data-tab="settings">⚙️ 设置</button>
+  <button class="tab admin-only" data-tab="devpanel">🛠️ 开发者后台</button>
 </div>
 
 <!-- 客户可见：我的服务期状态条（member 也能看，仅展示自己的到期信息） -->
@@ -382,6 +385,10 @@
           <span id="setPwdMsg" style="font-size:12px;color:var(--dim)"></span>
         </div>
         <div style="border-top:1px solid var(--line);padding-top:10px;margin-top:6px">
+          <div style="font-size:12px;color:var(--dim)">🔐 密保 / 找回</div>
+          <div id="setSecurityBox" style="font-size:12px;margin-top:4px;color:var(--dim)">加载中…</div>
+        </div>
+        <div style="border-top:1px solid var(--line);padding-top:10px;margin-top:6px">
           <div style="font-size:12px;color:var(--dim)">服务订阅状态</div>
           <div id="setSubStatus" style="font-size:13px;margin-top:4px">读取中…</div>
         </div>
@@ -403,6 +410,17 @@
     <section style="padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
       <b style="font-size:17px">ℹ️ 关于与合规告知</b>
       <div id="setAbout" style="font-size:14.5px;line-height:1.9;margin-top:8px;color:var(--txt)">加载中…</div>
+      <div style="margin-top:12px;padding:12px;border-radius:8px;background:rgba(64,158,255,.07);border:1px solid rgba(64,158,255,.30)">
+        <b style="font-size:15px">⬆️ 应用更新</b>
+        <div id="appUpdateInfo" style="font-size:13px;margin-top:6px;color:var(--dim)">当前版本：读取中…</div>
+        <div id="appUpdateNotes" style="font-size:12.5px;margin-top:6px;color:var(--dim);white-space:pre-line"></div>
+        <div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap">
+          <button class="btn" id="btnCheckUpdate">🔍 检查更新</button>
+          <button class="btn primary" id="btnDoUpdate" style="display:none">⬇️ 立即更新</button>
+        </div>
+        <div id="appUpdateMsg" style="font-size:12px;margin-top:7px;color:var(--dim)"></div>
+        <div style="font-size:11.5px;margin-top:6px;color:var(--dim)">Android 下载后需允许「安装未知应用」；iPhone 暂不支持安装 APK，将打开下载说明页。</div>
+      </div>
       <div style="margin-top:12px;padding:12px;border-radius:8px;background:rgba(255,107,107,.07);border:1px solid rgba(255,107,107,.30);font-size:14.5px;line-height:1.9;color:#e8d0d0">
         <b style="color:var(--soft)">🚫 禁止行为（必读）</b><br>
         本软件信息<b>仅供学习、研究与交流参考，不作为买卖依据</b>；据此操作<b>盈亏自负，一切不良后果由本人承担</b>。<br>
@@ -417,6 +435,71 @@
   </div>
 </div>
 
+<!-- ===== 客服与帮助（客户可见）：FAQ + 联系方式，配置由后端下发，无需重装 APK ===== -->
+<div class="tabpane" id="pane-service">
+  <h2>💁 客服与帮助 <span class="sub">常见问题 · 联系方式 · 服务时间</span></h2>
+  <div style="font-size:13px;color:var(--dim);margin-bottom:12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:rgba(227,179,65,.08)">⚠️ 股市有风险，入市需谨慎！本平台仅供学习研究交流，不构成投资建议、不提供荐股服务。</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;max-width:1000px">
+    <section style="padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
+      <b style="font-size:15px">📞 联系客服</b>
+      <div id="svcContacts" style="font-size:14px;line-height:2.1;margin-top:8px">加载中…</div>
+    </section>
+    <section style="padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
+      <b style="font-size:15px">❓ 常见问题（FAQ）</b>
+      <div id="svcFaq" style="margin-top:8px">加载中…</div>
+    </section>
+  </div>
+</div>
+
+<!-- ===== 留言区（客户可见）：先审后发 · 化名展示 · 合规提示 ===== -->
+<div class="tabpane" id="pane-comments">
+  <h2>💬 留言区 <span class="sub">先审后发 · 化名展示 · 文明交流</span></h2>
+  <div style="font-size:13px;color:var(--dim);margin-bottom:12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:rgba(255,107,107,.06);line-height:1.8">
+    ⚠️ 留言须经审核后公开；<b>请勿发布个股买卖建议、收益承诺、联系方式或引流信息</b>。平台未取得证券投资咨询资质，留言不构成投资建议。
+  </div>
+  <section style="padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);max-width:1000px">
+    <textarea id="cmtInput" maxlength="500" placeholder="写下你的建议或问题（2~500字）…" style="width:100%;min-height:84px;padding:10px;background:var(--panel);color:var(--txt);border:1px solid var(--border);border-radius:8px;font-size:14px"></textarea>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+      <button class="btn primary" id="btnCmtSubmit">📨 提交留言</button>
+      <span id="cmtMsg" style="font-size:13px;color:var(--dim)"></span>
+    </div>
+  </section>
+  <div id="cmtList" style="margin-top:14px;max-width:1000px"><div class="empty">加载中…</div></div>
+</div>
+
+<!-- ===== 开发者后台（仅 admin）：新客户 / 订阅统计 / 重置密码 / 留言审核 / 客服配置 ===== -->
+<div class="tabpane admin-only" id="pane-devpanel">
+  <h2>🛠️ 开发者后台 <span class="sub">客户感知不到 · 仅管理员可见</span></h2>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">
+    <section style="padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
+      <b style="font-size:15px">📊 订阅统计</b>
+      <div id="dashStat" style="margin-top:8px;font-size:14px;line-height:2">加载中…</div>
+    </section>
+    <section style="padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
+      <b style="font-size:15px">🆕 新客户注册列表</b>
+      <div style="font-size:12px;color:var(--dim);margin:6px 0">按注册时间倒序；一键生成随机密码（仅展示一次）。</div>
+      <div style="margin-bottom:8px;font-size:13px">自助注册开关：
+        <button class="btn" id="btnRegToggle">读取中…</button>
+      </div>
+      <div id="dashUsers" style="max-height:320px;overflow:auto;font-size:13px">加载中…</div>
+    </section>
+    <section style="padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
+      <b style="font-size:15px">🗳️ 留言审核队列</b>
+      <div style="font-size:12px;color:var(--dim);margin:6px 0">机器人已按合规规则预分类；含个股判断/联系方式一律转人工。</div>
+      <div id="dashComments" style="max-height:320px;overflow:auto;font-size:13px">加载中…</div>
+    </section>
+    <section style="padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
+      <b style="font-size:15px">💁 客服配置（改后 APP 即生效）</b>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
+        <label style="font-size:12px">客服微信<input id="csWx" style="width:100%;padding:7px;margin-top:3px;background:var(--panel);color:var(--txt);border:1px solid var(--border);border-radius:6px"></label>
+        <label style="font-size:12px">客服QQ<input id="csQq" style="width:100%;padding:7px;margin-top:3px;background:var(--panel);color:var(--txt);border:1px solid var(--border);border-radius:6px"></label>
+        <label style="font-size:12px">客服电话（可留空，随时可填）<input id="csPhone" style="width:100%;padding:7px;margin-top:3px;background:var(--panel);color:var(--txt);border:1px solid var(--border);border-radius:6px"></label>
+        <button class="btn primary" id="btnCsSave">💾 保存客服配置</button>
+        <span id="csMsg" style="font-size:12px;color:var(--dim)"></span>
+      </div>
+    </section>
+  </div>
+</div>
 
 <!-- 合规与风险告知：默认收起的功能模块，置于页尾，首屏先呈现战绩 / 精选 / 订阅动态 -->
 <details class="compliance" id="riskDoc">
@@ -507,10 +590,14 @@
 <div id="loginModal">
   <div class="box">
     <h3>登录以查看精选池</h3>
-    <input id="lu" placeholder="用户名" value="admin">
-    <input id="lp" type="password" placeholder="密码" value="Verify123456">
+    <input id="lu" placeholder="账号 / 邮箱" autocomplete="username">
+    <input id="lp" type="password" placeholder="密码" autocomplete="current-password">
     <div class="err" id="lerr"></div>
     <button class="btn primary" style="width:100%" id="lbtn">登录</button>
+    <div style="margin-top:10px;display:flex;gap:16px;justify-content:center;font-size:13px">
+      <a href="#" id="linkRegister" style="color:var(--accent);text-decoration:none">新客户注册</a>
+      <a href="#" id="linkForgot" style="color:var(--accent);text-decoration:none">忘记密码</a>
+    </div>
     <div style="margin-top:14px;font-size:13.5px;line-height:1.8;color:var(--dim);text-align:center">
       ⚠️ 股市有风险，入市需谨慎！<br>信息仅供学习交流参考、<b>不作为买卖依据</b>；据此操作盈亏自负。<br>登录即表示已阅读并同意
       <a href="#" style="color:var(--accent);text-decoration:none" onclick="document.getElementById('riskDoc').open=true;document.getElementById('riskDoc').scrollIntoView({behavior:'smooth'});return false;">《风险揭示书与免责条款》</a>。
@@ -521,7 +608,8 @@
 <script>
 /* APP 可配置后端地址：网页版默认相对 /api；APK 内可在「设置服务器」填入公网/局域网地址 */
 const API=(function(){try{var u=localStorage.getItem("tyq_api_base");return (u&&u.replace(/\/+$/,"")||"")+"/api";}catch(e){return "/api";}})();
-const DEFAULT_CRED={username:"admin",password:"Verify123456"};
+// 安全：不再硬编码管理员凭据；任何人装 APK 都必须手动输入账号密码，且客户层与开发者层严格分离。
+const DEFAULT_CRED=null;
 const FACTORS=[
   ["hot","热点主线"],["tech","技术面"],["capinv","资金介入度"],["activity","个股活跃度"],
   ["flow","资金流"],["bid","竞价"],["news","消息政策"],["fund","基本面"],["liq","流动性"]
@@ -540,11 +628,13 @@ async function api(path,opts={}){
   let d=null; try{d=await r.json();}catch(e){}
   return d;
 }
+let MUST_CHANGE=false;
 async function login(cred){
   const d=await api("/auth/login",{method:"POST",body:JSON.stringify(cred)});
   if(d&&d.token){setTk(d.token);localStorage.setItem("role",d.role||"member");
-    localStorage.setItem("username",d.username||"");
+    localStorage.setItem("username",d.username||cred.username||"");
     if(d.content_locked){CONTENT_LOCKED=true;}
+    MUST_CHANGE=!!d.must_change;   // 随机密码/重置后首次登录强制改密
     return d;}
   return null;
 }
@@ -1117,6 +1207,89 @@ async function confirmSubOrder(oid,cancel){
   }catch(e){if(msg)msg.textContent="❌ 操作失败："+(e&&e.message||e);}
 }
 
+/* ===== APP 自检更新（Android 下载安装 / iOS 下载说明） ===== */
+const APP_BUILD_FALLBACK={version:"1.3.9",code:139,platform:"web"};
+let APP_INFO=Object.assign({},APP_BUILD_FALLBACK);
+let LATEST_UPDATE=null;
+
+async function loadNativeAppInfo(){
+  try{
+    if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App){
+      const a=await Capacitor.Plugins.App.getInfo();
+      APP_INFO={version:a.version||APP_BUILD_FALLBACK.version,
+                code:Number(a.versionCode||a.build||APP_BUILD_FALLBACK.code),
+                platform:a.platform||"web"};
+    }else if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){
+      APP_INFO.platform="ios";
+    }else if(/Android/i.test(navigator.userAgent)){
+      APP_INFO.platform="android";
+    }
+  }catch(e){}
+  return APP_INFO;
+}
+
+async function openExternalUrl(url){
+  if(!url)return;
+  try{
+    if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Browser){
+      await Capacitor.Plugins.Browser.open({url:String(url)});
+      return;
+    }
+  }catch(e){}
+  window.open(String(url),"_blank","noopener");
+}
+
+async function checkAppUpdate(silent){
+  const msg=document.getElementById("appUpdateMsg");
+  const info=document.getElementById("appUpdateInfo");
+  const notes=document.getElementById("appUpdateNotes");
+  const btn=document.getElementById("btnDoUpdate");
+  if(!silent&&msg)msg.textContent="正在检查更新…";
+  try{
+    await loadNativeAppInfo();
+    if(info)info.textContent="当前版本："+APP_INFO.version+"（"+APP_INFO.platform+"）";
+    const d=await api("/app/version");
+    if(!d||!d.latest_version)throw new Error("版本信息格式异常");
+    LATEST_UPDATE=d;
+    const has=Number(d.version_code)>Number(APP_INFO.code);
+    if(notes)notes.textContent=d.release_notes||"";
+    if(btn)btn.style.display=has?"inline-block":"none";
+    if(msg){
+      if(has){
+        msg.textContent="发现新版本 "+d.latest_version+"，建议更新。";
+        msg.style.color="#3fb950";
+      }else{
+        msg.textContent=d.force_update?"请更新到最新版本后继续使用。":"当前已是最新版本。";
+        msg.style.color="var(--dim)";
+      }
+    }
+    return has;
+  }catch(e){
+    if(!silent&&msg){msg.textContent="检查更新失败，请检查网络或稍后重试。";msg.style.color="#ff8080";}
+    return false;
+  }
+}
+
+async function doAppUpdate(){
+  const msg=document.getElementById("appUpdateMsg");
+  const d=LATEST_UPDATE;
+  if(!d){await checkAppUpdate(false);return;}
+  const url=(APP_INFO.platform==="ios")?(d.ios_help_url||d.download_url):(d.download_url||d.ios_help_url);
+  if(!url){if(msg)msg.textContent="下载地址暂未配置，请联系客服。";return;}
+  if(msg)msg.textContent=APP_INFO.platform==="ios"?"正在打开 iPhone 下载说明…":"正在打开系统下载页面…";
+  await openExternalUrl(url);
+}
+
+async function initAppUpdate(){
+  await loadNativeAppInfo();
+  const info=document.getElementById("appUpdateInfo");
+  if(info)info.textContent="当前版本："+APP_INFO.version+"（"+APP_INFO.platform+"）";
+  const b1=document.getElementById("btnCheckUpdate");
+  const b2=document.getElementById("btnDoUpdate");
+  if(b1)b1.onclick=()=>checkAppUpdate(false);
+  if(b2)b2.onclick=doAppUpdate;
+}
+
 /* ===== 设置模块（客户资料 / 安全 / 关于） ===== */
 function fillSettingsProfile(p){
   document.getElementById("setUser").value=p.username||"";
@@ -1150,6 +1323,7 @@ async function loadSettings(){
         '<div style="color:var(--dim);margin-top:4px">'+esc(a.compliance||"")+'</div>';
   }catch(e){}
   if(isAdmin()) await loadSettingsUsers();
+  initAppUpdate().catch(()=>{});
 }
 async function loadSettingsUsers(){
   const box=document.getElementById("setUserList"); if(!box)return;
@@ -1324,7 +1498,7 @@ async function loadPerformance(){
   }catch(e){ el.innerHTML='<div class="empty" style="grid-column:1/-1">战绩暂不可用</div>'; clearPerfDetail(); }
 }
 
-async function ensureAuth(){ if(tk())return true; return await login(DEFAULT_CRED).catch(()=>false); }
+async function ensureAuth(){ return !!tk(); } // 无 token 直接显示登录框，绝不自动登录管理员
 function showLogin(){document.getElementById("loginModal").style.display="flex";}
 function hideLogin(){document.getElementById("loginModal").style.display="none";}
 
@@ -1353,6 +1527,9 @@ document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
   if(b.dataset.tab==="push") loadPushConfig();
   if(b.dataset.tab==="sub"){ if(isAdmin()) loadSub(); else loadMySubPage(); }
   if(b.dataset.tab==="settings") loadSettings();
+  if(b.dataset.tab==="service") loadService();
+  if(b.dataset.tab==="comments") loadComments();
+  if(b.dataset.tab==="devpanel") loadDevPanel();
 });
 
 document.getElementById("btnRefresh").onclick=async function(){
@@ -1407,6 +1584,170 @@ document.getElementById("lbtn").onclick=async function(){
   }
 };
 
+/* ================= 客服 / 留言 / 账号安全 / 开发者后台（新增，独立于既有逻辑） ================= */
+function detailsHtml(items){return (items||[]).map(x=>'<details style="margin-bottom:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px"><summary style="cursor:pointer;font-size:14px;color:var(--accent)">'+esc(x.q)+'</summary><div style="font-size:13px;color:var(--dim);line-height:1.8;margin-top:6px">'+esc(x.a)+'</div></details>').join('');}
+
+async function loadService(){
+  try{
+    const d=await api("/service/config")||{}; const c=d.config||{};
+    const ln=(label,v)=>v?('<div><b style="color:var(--dim)">'+label+'：</b>'+esc(v)+'</div>'):'';
+    document.getElementById("svcContacts").innerHTML=
+      ln("微信",c.wechat)+ln("QQ",c.qq)+ln("电话",c.phone)+ln("服务时间",c.service_hours)+
+      (c.notice?'<div style="margin-top:8px;font-size:12px;color:var(--dim)">'+esc(c.notice)+'</div>':'');
+    document.getElementById("svcFaq").innerHTML=detailsHtml(c.faq)||'<div class="empty">暂无常见问题</div>';
+  }catch(e){document.getElementById("svcContacts").textContent="客服信息加载失败，请检查网络";}
+}
+
+async function loadComments(){
+  try{
+    const d=await api("/comments/public?limit=50")||{};
+    const list=d.comments||[];
+    document.getElementById("cmtList").innerHTML=list.length?list.map(c=>
+      '<div style="padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);margin-bottom:10px">'+
+      '<div style="font-size:13px;color:var(--gold)">'+esc(c.nickname)+' <span style="color:var(--dim);font-size:12px">· '+esc(c.date||'')+'</span></div>'+
+      '<div style="font-size:14px;margin-top:6px;line-height:1.7">'+esc(c.text)+'</div>'+
+      (c.reply?'<div style="font-size:13px;margin-top:8px;padding:8px;border-left:3px solid var(--gold);background:rgba(227,179,65,.08)">客服回复：'+esc(c.reply)+'</div>':'')+
+      '</div>').join(''):'<div class="empty">还没有留言，欢迎抢首条 👏</div>';
+  }catch(e){}
+}
+
+document.getElementById("btnCmtSubmit").onclick=async function(){
+  const text=document.getElementById("cmtInput").value.trim(); const msg=document.getElementById("cmtMsg");
+  if(text.length<2){msg.textContent="留言至少 2 个字";return;}
+  msg.textContent="提交中…";
+  try{
+    const d=await api("/comments/submit",{method:"POST",body:JSON.stringify({text,})});
+    if(d&&d.ok){msg.style.color="var(--up)";msg.textContent=d.msg||"已提交";document.getElementById("cmtInput").value="";loadComments();}
+    else{msg.style.color="#e64340";msg.textContent=(d&&d.msg)||"提交失败";}
+  }catch(e){msg.style.color="#e64340";msg.textContent="提交失败，请重试";}
+};
+
+/* ---- 开发者后台 ---- */
+async function loadDevPanel(){
+  if(!isAdmin())return;
+  try{
+    const d=await api("/admin/dashboard")||{}; const s=d.subscription||{};
+    document.getElementById("dashStat").innerHTML=
+      '<div>订阅有效：<b style="color:var(--up)">'+(s.active||0)+'</b> 人</div>'+
+      '<div>已过期：<b style="color:#e64340">'+(s.expired||0)+'</b> 人</div>'+
+      '<div>客户总数：<b>'+(s.total||0)+'</b> 人</div>';
+    const us=d.new_customers||[];
+    document.getElementById("dashUsers").innerHTML=us.length?us.map(u=>
+      '<div style="padding:8px;border-bottom:1px solid var(--line)">'+
+      '<b>'+esc(u.nickname||u.username)+'</b> <span style="color:var(--dim);font-size:12px">'+esc(u.created||'')+'</span>'+
+      '<div style="color:var(--dim);font-size:12px">'+esc(u.email||'未绑邮箱')+' · '+(u.content_locked?'🔒已锁定':'✅生效中')+'</div>'+
+      '<button class="btn" style="margin-top:4px;font-size:12px;padding:3px 8px" onclick="devResetPwd(\''+esc(u.username)+'\')">🔑 一键重置密码</button>'+
+      '</div>').join(''):'<div class="empty">暂无客户</div>';
+  }catch(e){document.getElementById("dashStat").textContent="加载失败";}
+  try{
+    const d=await api("/admin/comments?status=pending")||{};
+    const list=d.comments||[];
+    document.getElementById("dashComments").innerHTML=list.length?list.map(c=>
+      '<div style="padding:8px;border-bottom:1px solid var(--line)">'+
+      '<div style="font-size:12px;color:var(--gold)">'+esc(c.nickname)+' · '+esc(c.date||'')+' ['+esc(c.action)+']</div>'+
+      '<div style="font-size:13px;margin:4px 0">'+esc(c.text)+'</div>'+
+      '<div style="font-size:11px;color:var(--dim)">机器人：'+esc(c.reason||'')+'</div>'+
+      '<div style="margin-top:4px;display:flex;gap:6px">'+
+      '<button class="btn" style="font-size:12px;padding:3px 8px" onclick="devReview(\''+esc(c.id)+'\',\'approve\')">通过</button>'+
+      '<button class="btn" style="font-size:12px;padding:3px 8px" onclick="devReview(\''+esc(c.id)+'\',\'reject\')">拒绝</button>'+
+      '</div></div>').join(''):'<div class="empty">暂无待审留言</div>';
+  }catch(e){}
+  try{
+    const d=await api("/service/config")||{}; const c=d.config||{};
+    document.getElementById("csWx").value=c.wechat||"";
+    document.getElementById("csQq").value=c.qq||"";
+    document.getElementById("csPhone").value=c.phone||"";
+  }catch(e){}
+  try{
+    const r=await api("/auth/register/status")||{};
+    document.getElementById("btnRegToggle").textContent=r.open?"当前：开放（点击关闭）":"当前：关闭（点击开放）";
+  }catch(e){}
+}
+
+window.devResetPwd=async function(username){
+  if(!confirm("确定为 "+username+" 生成随机新密码吗？旧密码将立即失效。"))return;
+  try{
+    const d=await api("/admin/user/reset-pwd",{method:"POST",body:JSON.stringify({username})});
+    if(d&&d.ok){prompt("新密码（仅显示一次，请复制发给客户）：",d.password);}
+    else{alert((d&&d.msg)||"重置失败");}
+  }catch(e){alert("重置失败");}
+};
+window.devReview=async function(id,action){
+  try{
+    const d=await api("/admin/comments/review",{method:"POST",body:JSON.stringify({id,action})});
+    if(d&&d.ok){loadDevPanel();}else{alert((d&&d.msg)||"审核失败");}
+  }catch(e){alert("审核失败");}
+};
+document.getElementById("btnRegToggle").onclick=async function(){
+  const cur=await api("/auth/register/status")||{};
+  try{
+    const d=await api("/admin/registration",{method:"POST",body:JSON.stringify({enabled:!cur.open})});
+    if(d&&d.ok){this.textContent=d.enabled?"当前：开放（点击关闭）":"当前：关闭（点击开放）";}
+  }catch(e){alert("操作失败");}
+};
+document.getElementById("btnCsSave").onclick=async function(){
+  const body={wechat:document.getElementById("csWx").value.trim(),qq:document.getElementById("csQq").value.trim(),phone:document.getElementById("csPhone").value.trim()};
+  const msg=document.getElementById("csMsg"); msg.textContent="保存中…";
+  try{
+    const d=await api("/service/config",{method:"POST",body:JSON.stringify(body)});
+    msg.style.color=(d&&d.ok)?"var(--up)":"#e64340"; msg.textContent=(d&&d.msg)||"已保存";
+  }catch(e){msg.style.color="#e64340";msg.textContent="保存失败";}
+};
+
+/* ---- 注册 / 找回密码（登录框入口） ---- */
+async function showRegisterBox(){
+  let open=false; try{open=!!(await api("/auth/register/status")).open;}catch(e){}
+  if(!open){alert("自助注册暂未开放，请联系客服开通。");return;}
+  const u=prompt("请输入账号（2~20位字母数字，留空则系统随机生成）："); if(u===null)return;
+  const email=prompt("请输入注册邮箱（用于找回密码，必填）："); if(!email)return;
+  const q=prompt("请设置 1 个密保问题（如：您的出生城市？）："); if(!q)return;
+  const a=prompt("请输入密保答案（找回密码要用，请牢记）："); if(!a)return;
+  try{
+    const d=await api("/auth/register",{method:"POST",body:JSON.stringify({username:u,email,questions:[{q,a}]})});
+    if(d&&d.ok){alert("注册成功！\n\n账号："+d.username+"\n初始密码："+d.password+"\n\n"+d.msg+"\n请复制保存，登录后将强制修改。\n\n邮箱验证码需管理员配置邮件服务后才可用，暂可用密保问题找回。");}
+    else{alert((d&&d.msg)||"注册失败");}
+  }catch(e){alert("注册失败，请稍后重试");}
+}
+function showForgotBox(){
+  const mode=confirm("找回密码方式：\n【确定】用邮箱验证码（需邮件服务已配置）\n【取消】用密保问题");
+  if(mode){
+    const email=prompt("注册邮箱："); if(!email)return;
+    const code=prompt("请输入邮箱收到的6位验证码："); if(!code)return;
+    const pwd=prompt("新密码（至少6位）："); if(!pwd)return;
+    api("/auth/forgot/reset",{method:"POST",body:JSON.stringify({email,code,new_password:pwd})}).then(d=>{alert((d&&d.msg)||"重置失败");});
+  }else{
+    const u=prompt("账号："); if(!u)return;
+    const ans=prompt("密保答案："); if(!ans)return;
+    const pwd=prompt("新密码（至少6位）："); if(!pwd)return;
+    api("/auth/forgot/reset-by-security",{method:"POST",body:JSON.stringify({username:u,index:0,answer:ans,new_password:pwd})}).then(d=>{alert((d&&d.msg)||"重置失败");});
+  }
+}
+document.getElementById("linkRegister").onclick=function(e){e.preventDefault();showRegisterBox();};
+document.getElementById("linkForgot").onclick=function(e){e.preventDefault();showForgotBox();};
+
+/* ---- 设置页：本人密保配置（必填1个，其余选填） ---- */
+async function loadSettingsSecurity(){
+  try{
+    const d=await api("/account/security")||{};
+    const box=document.getElementById("setSecurityBox"); if(!box)return;
+    const qs=d.questions||[];
+    box.innerHTML='<div style="font-size:12px;color:var(--dim)">绑定邮箱：'+esc(d.email||'未绑定')+'</div>'+
+      '<div style="font-size:12px;margin-top:4px">已设密保：'+(qs.length?qs.map(q=>esc(q.q)).join('；'):'未设置')+'</div>'+
+      '<div style="font-size:12px;margin-top:8px;color:var(--dim)">设置密保问题用红 * 标注为必填，其余选填。答案哈希存储，平台不保存明文。</div>';
+  }catch(e){}
+}
+
+/* ---- 首次登录强制改密弹窗 ---- */
+function checkMustChange(){
+  if(!MUST_CHANGE)return;
+  const pwd=prompt("为保护账号安全，首次登录（随机/重置密码）必须修改密码。请输入新密码（至少6位）：");
+  if(!pwd||pwd.length<6){alert("密码至少6位，请在「设置 → 账户安全」中修改；未修改前请勿泄露初始密码。");return;}
+  api("/settings/password",{method:"POST",body:JSON.stringify({old_password:"",new_password:pwd})}).then(d=>{
+    if(d&&d.ok){MUST_CHANGE=false;alert("密码已修改成功。");}
+    else{alert((d&&d.msg)||"修改失败，请到「设置 → 账户安全」重试");}
+  });
+}
+
 function applyRoleUI(){
   const adm=isAdmin();
   // 客户隐藏技术性模块（智能优化/推送设置/策略说明/开发者管理区），只保留 今日/早盘/两点半/历史/服务订阅客户区
@@ -1432,6 +1773,8 @@ async function loadAll(){
   await loadToday();
   await loadHistory();
   await loadPerformance();           // 首屏历史战绩大数字
+  loadSettingsSecurity().catch(()=>{});  // 密保/找回状态
+  setTimeout(checkMustChange,600);        // 首次登录强制改密（延迟避免遮挡首屏）
 }
 
 (async function(){
