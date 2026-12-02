@@ -154,6 +154,59 @@
   .strategy{margin:14px 20px 0;border-radius:12px}
   .strategy summary{font-size:16px;padding:14px 18px;color:var(--accent)}
   .strategy .body{font-size:15px}
+
+  /* ===== 手机端紧凑排版（同花顺风格）：小字号 + 五票一屏 + 方便截图 ===== */
+  @media(max-width:600px){
+  body{font-size:13px;line-height:1.5;padding:8px}
+  .preview-note{font-size:10.5px;padding:6px 9px}
+  header{padding:9px 12px;gap:7px}
+  header h1{font-size:16px;letter-spacing:0}
+  .badge{font-size:10.5px;padding:3px 8px}
+  .btn{font-size:12px;padding:6px 9px}
+  .disclaim{font-size:11px;margin:8px 12px;padding:6px 9px;line-height:1.5}
+  .mini-risk{font-size:11.5px;margin:8px 12px 0;padding:8px 10px;line-height:1.55}
+  .tabs{gap:5px;padding:8px 12px 0}
+  .tab{font-size:11px;padding:7px 9px}
+  .tabpane{padding:0 12px 30px}
+  h2{font-size:15px;margin:12px 0 8px;gap:6px}
+  h2 .sub{font-size:11px}
+  #fsLabel{font-size:11px;min-width:36px}
+  .cards{display:flex;flex-direction:column;gap:5px}
+  .card{padding:8px 11px;border-radius:8px}
+  .card .rank{font-size:17px;top:5px;right:9px}
+  .code{font-size:11.5px}
+  .name{font-size:14px;margin:1px 0 3px}
+  .score{font-size:21px}
+  .score small{font-size:10.5px}
+  .meta{font-size:11.5px;margin:3px 0}
+  .line{font-size:10.5px;margin:2px 0}
+  .bar{height:6px}
+  .reason{font-size:11px;margin-top:5px;padding:5px 7px}
+  .notes{font-size:11px}
+  .card .line,.card .reason{display:none}
+  .card.expanded .line,.card.expanded .reason{display:block}
+  .card.tappable{cursor:pointer}
+  .hero{grid-template-columns:1fr;gap:9px;margin-top:9px}
+  .hero-sec{padding:11px 12px}
+  .hero-sec h2{font-size:15px}
+  .stat-grid{gap:7px}
+  .stat{padding:9px 5px}
+  .stat .v{font-size:19px}
+  .stat .k{font-size:10.5px}
+  .feed-label{font-size:12px;padding:0 10px}
+  .feed-item{font-size:12px;height:44px;padding:0 10px;gap:8px}
+  .feed-viewport{height:44px}
+  .feed-item .acc,.feed-item .ago{font-size:11px}
+  table{font-size:11.5px}
+  th,td{padding:4px 5px}
+  .hist-details>summary{font-size:13px;padding:10px 12px}
+  .hist-date{font-size:13px}
+  .fallback-tip{font-size:11.5px;padding:8px 10px}
+  #mySubBar{font-size:12px!important;padding:9px 11px!important}
+  .import-ths{background:linear-gradient(90deg,#e3b341,#f0c674);color:#1a1205;border:none;
+    border-radius:6px;padding:5px 11px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+  .import-ths:active{transform:scale(.97)}
+}
 </style>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0e1117">
@@ -210,7 +263,9 @@
       <div class="perf-note" style="margin-top:6px">⚠️ 历史战绩不代表未来表现，不构成投资建议；信息仅供学习、研究与交流参考。</div>
     </section>
     <section class="hero-sec">
-      <h2>📅 当日精选 Top5 <span class="sub" id="todayDate"></span></h2>
+      <h2>📅 当日精选 Top5 <span class="sub" id="todayDate"></span>
+        <button class="import-ths" style="margin-left:auto" onclick="importToThs('today')" title="复制5只代码并唤起同花顺手动加自选">📥 导入同花顺</button>
+      </h2>
       <div class="fallback-tip" id="fallbackTip" style="display:none"></div>
       <div class="cards" id="todayCards"><div class="empty">加载中…</div></div>
       <div class="notes" id="notes"></div>
@@ -232,7 +287,9 @@
 
 <!-- 早盘 9:30 策略 -->
 <div class="tabpane" id="pane-morning">
-  <h2>🌅 9:30策略精选股池 <span class="sub" id="morningTitle">早盘9:25后选出、9:30后买入（当日）</span></h2>
+  <h2>🌅 9:30策略精选股池 <span class="sub" id="morningTitle">早盘9:25后选出、9:30后买入（当日）</span>
+    <button class="import-ths" style="margin-left:auto" onclick="importToThs('morning')" title="复制5只代码并唤起同花顺手动加自选">📥 导入同花顺</button>
+  </h2>
   <div class="session-actions">
     <button class="btn primary" id="btnGen_morning">🔄 生成 / 刷新该时段</button>
     <span class="muted" id="morningMeta"></span>
@@ -242,7 +299,9 @@
 
 <!-- 两点半 策略 -->
 <div class="tabpane" id="pane-afternoon">
-  <h2>🌇 两点半策略精选股池 <span class="sub" id="afternoonTitle">今日尾盘买入、次日(T+1)卖出</span></h2>
+  <h2>🌇 两点半策略精选股池 <span class="sub" id="afternoonTitle">今日尾盘买入、次日(T+1)卖出</span>
+    <button class="import-ths" style="margin-left:auto" onclick="importToThs('afternoon')" title="复制5只代码并唤起同花顺手动加自选">📥 导入同花顺</button>
+  </h2>
   <div class="session-actions">
     <button class="btn primary" id="btnGen_afternoon">🔄 生成 / 刷新该时段</button>
     <span class="muted" id="afternoonMeta"></span>
@@ -687,7 +746,9 @@ function renderLockedAll(){
   clearPerfDetail();
 }
 
+let TODAY_TOP5=[];
 function renderToday(d){
+  TODAY_TOP5=(d&&Array.isArray(d.top5))?d.top5:[];
   if(d&&d.locked){ CONTENT_LOCKED=true; if(d.lock_tip)LOCK_TIP=d.lock_tip;
     document.getElementById("todayDate").textContent=""; renderLockedAll(); startUnlockPoll(); return; }
   document.getElementById("todayDate").textContent=d.date?("（"+d.date+"）"):"";
@@ -1409,6 +1470,52 @@ function initFontScale(){
   if(s)s.onclick=()=>{if(fsIdx>0){fsIdx--;applyFontScale();}};
   if(b)b.onclick=()=>{if(fsIdx<FS_STEPS.length-1){fsIdx++;applyFontScale();}};
 }
+/* ===== 一键导入同花顺自选：复制代码 + 唤起同花顺APP（同花顺不开放写入接口，需手动粘贴） ===== */
+function copyText(text){
+  // 优先 Clipboard API，失败回退到 textarea + execCommand（WebView 兼容）
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(()=>{}).catch(()=>fallbackCopy(text));
+      return;
+    }
+  }catch(e){}
+  fallbackCopy(text);
+}
+function fallbackCopy(text){
+  try{
+    const ta=document.createElement("textarea");
+    ta.value=text; ta.style.position="fixed"; ta.style.top="-9999px";
+    document.body.appendChild(ta); ta.select();
+    try{document.execCommand("copy");}catch(e){}
+    document.body.removeChild(ta);
+  }catch(e){}
+}
+function importToThs(session){
+  let list=[];
+  if(session==="today"){
+    list=TODAY_TOP5||[];
+  }else{
+    const sd=(typeof SESSION_DATA!=="undefined")?SESSION_DATA[session]:null;
+    list=(sd&&sd.top5)||[];
+  }
+  if(!list.length){ alert("当前没有可导入的精选股，请先生成股池。"); return; }
+  // 复制纯代码（每行一个），同花顺批量添加/搜索框可直接粘贴
+  const codes=list.map(r=>String(r.code||"").trim()).filter(Boolean);
+  const withName=list.map(r=>String(r.code||"").trim()+" "+String(r.name||"").trim()).filter(x=>x.trim());
+  copyText(codes.join("\n"));
+  const tip="已复制 "+codes.length+" 只股票代码到剪贴板：\n"+withName.join("\n")+
+    "\n\n即将尝试打开同花顺 APP。请在同花顺「自选」→「添加」中逐个搜索或粘贴代码加入自选。\n"+
+    "（同花顺不开放外部写入接口，无法自动批量导入，需手动添加，敬请理解。）";
+  // 先提示，再尝试唤起同花顺 scheme
+  window.alert(tip);
+  try{
+    const t=Date.now();
+    window.location.href="hexin://";
+    setTimeout(()=>{ if(Date.now()-t<2500){ /* 未跳转则保持当前页 */ } },1200);
+  }catch(e){
+    // WebView 无法唤起外部 APP 时静默，剪贴板已复制
+  }
+}
 function openCompliance(){
   const d=document.getElementById("riskDoc");
   if(d){d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"});}
@@ -1777,8 +1884,39 @@ async function loadAll(){
   setTimeout(checkMustChange,600);        // 首次登录强制改密（延迟避免遮挡首屏）
 }
 
+/* 远程主题热加载：从服务器拉取 mobile_theme.css 覆盖本地样式，改排版无需重装APP。
+ * 拉不到就静默用内置样式，绝不影响启动。仅覆盖 <=600px 窄屏。 */
+function loadRemoteTheme(){
+  try{
+    let base="";
+    try{ const u=localStorage.getItem("tyq_api_base"); base=(u&&u.replace(/\/+$/,""))||""; }catch(e){}
+    const url=base+"/web/mobile_theme.css?v="+Date.now();
+    fetch(url,{cache:"no-store"}).then(r=>r.ok?r.text():null).then(css=>{
+      if(css&&css.indexOf("@media")>=0){
+        let el=document.getElementById("remoteTheme");
+        if(!el){el=document.createElement("style");el.id="remoteTheme";document.head.appendChild(el);}
+        el.textContent=css;
+        try{localStorage.setItem("remote_theme_cache",css);}catch(e){}
+      }
+    }).catch(()=>{});
+  }catch(e){}
+}
+/* 手机端卡片点击展开/收起技术细节 */
+function initCardExpand(){
+  document.addEventListener("click",function(e){
+    if(!window.matchMedia||!window.matchMedia("(max-width:600px)").matches)return;
+    const card=e.target.closest&&e.target.closest(".card");
+    if(!card)return;
+    if(!card.querySelector(".line")&&!card.querySelector(".reason"))return;
+    card.classList.add("tappable");
+    card.classList.toggle("expanded");
+  });
+}
+
 (async function(){
   initFontScale();                   // 未登录时也生效，登录框同样看得清
+  loadRemoteTheme();                 // 远程主题热更新（失败不影响启动）
+  initCardExpand();                  // 手机端点卡片展开技术细节
   setInterval(()=>{ if(tk()) loadFeed(); },60000);   // 每 60 秒拉取，新订阅自动进入滚屏
   const authed=await ensureAuth();
   if(!authed){showLogin();return;}
