@@ -651,6 +651,9 @@
     <h3>登录以查看精选池</h3>
     <input id="lu" placeholder="账号 / 邮箱" autocomplete="username">
     <input id="lp" type="password" placeholder="密码" autocomplete="current-password">
+    <label style="display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:14px;color:var(--dim);cursor:pointer">
+      <input type="checkbox" id="rememberMe" checked style="width:auto;margin:0"> 记住账号密码（下次自动登录，抢票更省时）
+    </label>
     <div class="err" id="lerr"></div>
     <button class="btn primary" style="width:100%" id="lbtn">登录</button>
     <div style="margin-top:10px;display:flex;gap:16px;justify-content:center;font-size:13px">
@@ -678,20 +681,41 @@ function tk(){return localStorage.getItem("tk")||"";}
 function setTk(t){localStorage.setItem("tk",t);}
 function role(){return localStorage.getItem("role")||"member";}
 function isAdmin(){return role()==="admin";}
-async function api(path,opts={}){
+let _relogining=false;
+async function api(path,opts={},_retried){
   const headers=Object.assign({},opts.headers||{});
   const t=tk(); if(t)headers["Authorization"]="Bearer "+t;
   if(opts.body)headers["Content-Type"]="application/json";
   const r=await fetch(API+path,{method:opts.method||"GET",headers,body:opts.body});
-  if(r.status===401){throw {unauth:true,status:401};}
+  if(r.status===401){
+    // token 失效自愈：有记住凭据则静默重登一次并重放请求（避免早上卡在登录框）
+    const c=getCred();
+    if(!_retried && c && c.u && c.p && path!=="/auth/login" && !_relogining){
+      _relogining=true;
+      try{
+        const lr=await fetch(API+"/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:c.u,password:c.p})});
+        if(lr.ok){ const ld=await lr.json(); if(ld&&ld.token){setTk(ld.token);localStorage.setItem("role",ld.role||"member");} }
+      }catch(e){}
+      _relogining=false;
+      return api(path,opts,true);
+    }
+    throw {unauth:true,status:401};
+  }
   let d=null; try{d=await r.json();}catch(e){}
   return d;
 }
+/* ===== 记住账号密码：仅存本机 localStorage，勾选项关闭即清除。用于早上免输快速登录 ===== */
+const RM_KEY="qp_remember_cred";
+function saveCred(u,p,remember){
+  try{ if(remember) localStorage.setItem(RM_KEY,JSON.stringify({u,p})); else localStorage.removeItem(RM_KEY); }catch(e){}
+}
+function getCred(){ try{return JSON.parse(localStorage.getItem(RM_KEY)||"null");}catch(e){return null;} }
 let MUST_CHANGE=false;
-async function login(cred){
+async function login(cred,remember){
   const d=await api("/auth/login",{method:"POST",body:JSON.stringify(cred)});
   if(d&&d.token){setTk(d.token);localStorage.setItem("role",d.role||"member");
     localStorage.setItem("username",d.username||cred.username||"");
+    if(remember!==undefined) saveCred(cred.username,cred.password,remember);
     if(d.content_locked){CONTENT_LOCKED=true;}
     MUST_CHANGE=!!d.must_change;   // 随机密码/重置后首次登录强制改密
     return d;}
@@ -1434,6 +1458,8 @@ async function saveSettingsPwd(){
 }
 function logout(){
   localStorage.removeItem("tk");localStorage.removeItem("role");localStorage.removeItem("username");
+  // 主动退出时清除记住的账号密码：避免退出后又自动登录、也便于切换账号
+  try{localStorage.removeItem("qp_remember_cred");}catch(e){}
   stopUnlockPoll();location.reload();
 }
 
@@ -1490,31 +1516,104 @@ function fallbackCopy(text){
     document.body.removeChild(ta);
   }catch(e){}
 }
+/* 一键导入同花顺：干净单图 + 精简文本，含「出票时价格 / 出票时涨幅」 */
+function thsQuote(r){
+  const p=(r&&(r.pick_price||r["最新价"]||r.price));
+  const q=(r&&(r.pick_pct!==undefined?r.pick_pct:(r["涨跌幅"]!==undefined?r["涨跌幅"]:r.pct)));
+  const bad=(x)=>(x===undefined||x===null||x===""||x==="—"||x==="--");
+  const np=bad(p)?null:Number(p), nq=bad(q)?null:Number(q);
+  return {
+    price:(np!==null&&!isNaN(np))?np.toFixed(2):"",
+    pct:(nq!==null&&!isNaN(nq))?((nq>0?"+":"")+nq.toFixed(2)+"%"):""
+  };
+}
+function thsTextLine(r){
+  const c=String(r.code||"").trim(), n=String(r.name||"").trim(), q=thsQuote(r);
+  const tail=[q.price,q.pct].filter(Boolean).join(" ");
+  return c+" "+n+(tail?(" "+tail):"");
+}
+/* 生成一张干净图片：名称 / 代码 / 价格 / 涨幅，白底黑字大字号，供同花顺识图秒识别 */
+function makeThsImage(list){
+  const W=780, rowH=118, pad=34, H=pad*2+list.length*rowH;
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=H;
+  const g=cv.getContext("2d");
+  g.fillStyle="#ffffff"; g.fillRect(0,0,W,H);
+  g.textBaseline="middle";
+  list.forEach(function(r,i){
+    const y=pad+i*rowH+rowH/2, q=thsQuote(r);
+    g.fillStyle="#000000"; g.textAlign="left";
+    g.font="bold 42px 'Microsoft YaHei',-apple-system,sans-serif";
+    g.fillText(String(r.name||"").trim(),36,y);
+    g.font="bold 36px monospace";
+    g.fillText(String(r.code||"").trim(),250,y);
+    if(q.price||q.pct){
+      g.textAlign="right"; g.font="bold 34px monospace";
+      g.fillText([q.price,q.pct].filter(Boolean).join("  "),W-36,y);
+      g.textAlign="left";
+    }
+    if(i<list.length-1){ g.fillStyle="#dddddd"; g.fillRect(36,y+rowH/2-2,W-72,2); }
+  });
+  return cv.toDataURL("image/png");
+}
+/* 旧池/云端池未固化价格时，异步从行情接口补齐（失败静默，不阻塞面板） */
+async function enrichThsQuotes(list){
+  const need=list.filter(r=>{ const q=thsQuote(r); return !q.price||!q.pct; });
+  if(!need.length) return false;
+  let changed=false;
+  for(const r of need){
+    try{
+      const code=String(r.code||"").trim();
+      const d=await api("/quote/list?search="+encodeURIComponent(code)+"&limit=5");
+      const rows=(d&&d.rows)||[];
+      const hit=rows.find(x=>String(x["代码"]||"").trim().padStart(6,"0")===code.padStart(6,"0"))||rows[0];
+      if(hit){
+        if(hit["最新价"]!==undefined){r["最新价"]=hit["最新价"];changed=true;}
+        if(hit["涨跌幅"]!==undefined){r["涨跌幅"]=hit["涨跌幅"];changed=true;}
+      }
+    }catch(e){}
+  }
+  return changed;
+}
+function showThsPanel(session,list){
+  const txt=list.map(thsTextLine).join("\n");
+  let ov=document.getElementById("thsPanel");
+  if(ov)ov.remove();
+  ov=document.createElement("div"); ov.id="thsPanel";
+  ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:80;display:flex;align-items:center;justify-content:center;padding:20px";
+  const box=document.createElement("div");
+  box.style.cssText="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:440px;width:100%;color:var(--txt)";
+  const img=makeThsImage(list);
+  box.innerHTML='<h3 style="margin:0 0 10px;font-size:17px">📥 导入同花顺自选</h3>'+
+    '<div style="font-size:12.5px;color:var(--dim);line-height:1.7;margin-bottom:10px">'+
+    '同花顺不开放一键写入，请用下面任一方式添加到自选：<br>'+
+    '<b>方式A（推荐）</b>：长按下方图片保存到相册 → 打开同花顺「自选 → 添加 → 识图导入」选这张图，含名称/代码/价格/涨幅，建议用「高精识图」。<br>'+
+    '<b>方式B</b>：复制文本 → 同花顺「文本识图」粘贴。</div>'+
+    '<img src="'+img+'" style="width:100%;border:2px solid #fff;border-radius:6px;display:block;margin-bottom:12px" alt="股票代码图">'+
+    '<pre style="background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;font-size:13px;line-height:1.7;white-space:pre-wrap">'+txt+'</pre>'+
+    '<div style="display:flex;gap:10px;margin-top:12px">'+
+    '<button class="btn primary" id="thsCopyTxt" style="flex:1">复制文本</button>'+
+    '<button class="btn" id="thsOpen" style="flex:1">打开同花顺</button>'+
+    '<button class="btn" id="thsClose">关闭</button></div>';
+  ov.appendChild(box); document.body.appendChild(ov);
+  document.getElementById("thsClose").onclick=function(){ov.remove();};
+  document.getElementById("thsCopyTxt").onclick=function(){copyText(list.map(thsTextLine).join("\n"));this.textContent="已复制✓";};
+  document.getElementById("thsOpen").onclick=function(){
+    try{window.location.href="hexin://";}catch(e){alert("未能唤起同花顺，请手动打开同花顺 APP。");}
+  };
+  ov.onclick=function(e){if(e.target===ov)ov.remove();};
+  /* 异步补齐价格/涨幅后重绘，不阻塞面板出现 */
+  enrichThsQuotes(list).then(function(changed){
+    if(!changed||!document.getElementById("thsPanel"))return;
+    const im=ov.querySelector("img"); if(im)im.src=makeThsImage(list);
+    const pre=ov.querySelector("pre"); if(pre)pre.textContent=list.map(thsTextLine).join("\n");
+  });
+}
 function importToThs(session){
   let list=[];
-  if(session==="today"){
-    list=TODAY_TOP5||[];
-  }else{
-    const sd=(typeof SESSION_DATA!=="undefined")?SESSION_DATA[session]:null;
-    list=(sd&&sd.top5)||[];
-  }
+  if(session==="today"){ list=TODAY_TOP5||[]; }
+  else{ const sd=(typeof SESSION_DATA!=="undefined")?SESSION_DATA[session]:null; list=(sd&&sd.top5)||[]; }
   if(!list.length){ alert("当前没有可导入的精选股，请先生成股池。"); return; }
-  // 复制纯代码（每行一个），同花顺批量添加/搜索框可直接粘贴
-  const codes=list.map(r=>String(r.code||"").trim()).filter(Boolean);
-  const withName=list.map(r=>String(r.code||"").trim()+" "+String(r.name||"").trim()).filter(x=>x.trim());
-  copyText(codes.join("\n"));
-  const tip="已复制 "+codes.length+" 只股票代码到剪贴板：\n"+withName.join("\n")+
-    "\n\n即将尝试打开同花顺 APP。请在同花顺「自选」→「添加」中逐个搜索或粘贴代码加入自选。\n"+
-    "（同花顺不开放外部写入接口，无法自动批量导入，需手动添加，敬请理解。）";
-  // 先提示，再尝试唤起同花顺 scheme
-  window.alert(tip);
-  try{
-    const t=Date.now();
-    window.location.href="hexin://";
-    setTimeout(()=>{ if(Date.now()-t<2500){ /* 未跳转则保持当前页 */ } },1200);
-  }catch(e){
-    // WebView 无法唤起外部 APP 时静默，剪贴板已复制
-  }
+  showThsPanel(session,list);
 }
 function openCompliance(){
   const d=document.getElementById("riskDoc");
@@ -1609,7 +1708,22 @@ async function ensureAuth(){ return !!tk(); } // 无 token 直接显示登录框
 function showLogin(){document.getElementById("loginModal").style.display="flex";}
 function hideLogin(){document.getElementById("loginModal").style.display="none";}
 
-async function loadToday(){ try{ renderToday(await api("/stock_pick/today")||{}); }catch(e){ if(e&&e.unauth){showLogin();return;} document.getElementById("todayCards").innerHTML='<div class="empty">加载失败：'+(e&&e.message||e)+'</div>'; } }
+async function loadToday(){ try{
+  const d=await api("/stock_pick/today")||{};
+  renderToday(d);
+  // 时段 tab 自动加载云端已生成的固化池（无需点"生成/刷新"按钮）
+  // 只在本地 SESSION_DATA 为空时回填，避免覆盖用户刚手动生成的结果
+  if(d.sessions&&typeof d.sessions==="object"){
+    ["morning","afternoon"].forEach(function(s){
+      const v=d.sessions[s];
+      if(v&&v.top5&&v.top5.length&&!SESSION_DATA[s]){
+        SESSION_DATA[s]={pool_name:v.pool_name||"",top5:v.top5,notes:v.notes||[],
+          data_asof:v.data_asof||v.pick_time||v.generated_at||"",is_official:v.is_official};
+        renderSessionCards(s);
+      }
+    });
+  }
+}catch(e){ if(e&&e.unauth){showLogin();return;} document.getElementById("todayCards").innerHTML='<div class="empty">加载失败：'+(e&&e.message||e)+'</div>'; } }
 async function loadHistory(){
   try{
     renderHistory(await api("/stock_pick/history?days=30")||{});
@@ -1675,10 +1789,11 @@ document.getElementById("btnLogout").onclick=logout;
 document.getElementById("lbtn").onclick=async function(){
   const u=document.getElementById("lu").value.trim();
   const p=document.getElementById("lp").value;
+  const remember=document.getElementById("rememberMe").checked;
   const errEl=document.getElementById("lerr");
   errEl.textContent="正在连接服务器…";
   let d,netErr=null;
-  try{ d=await login({username:u,password:p}); }
+  try{ d=await login({username:u,password:p},remember); }
   catch(e){ netErr=e; }
   if(d){ hideLogin(); await loadAll(); return; }
   // 区分：网络/地址问题 vs 凭据问题
@@ -1913,13 +2028,33 @@ function initCardExpand(){
   });
 }
 
+/* 启动时回填记住的账号密码；若有凭据，尝试静默自动登录（免输，抢票省时） */
+async function autoLoginIfRemembered(){
+  const c=getCred();
+  if(c&&c.u&&c.p){
+    const lu=document.getElementById("lu"), lp=document.getElementById("lp");
+    if(lu)lu.value=c.u; if(lp)lp.value=c.p;
+    // token 已有效则无需重登；仅当无 token 时才用记住的凭据静默登录
+    if(!tk()){
+      try{ const d=await login({username:c.u,password:c.p},true); if(d&&d.token)return true; }catch(e){}
+    }
+  }else{
+    // 没记住凭据，但记住了用户名也回填一下（方便输入）
+    try{ const u=localStorage.getItem("username"); const lu=document.getElementById("lu"); if(u&&lu)lu.value=u; }catch(e){}
+  }
+  return !!tk();
+}
+
 (async function(){
   initFontScale();                   // 未登录时也生效，登录框同样看得清
   loadRemoteTheme();                 // 远程主题热更新（失败不影响启动）
   initCardExpand();                  // 手机端点卡片展开技术细节
   setInterval(()=>{ if(tk()) loadFeed(); },60000);   // 每 60 秒拉取，新订阅自动进入滚屏
   const authed=await ensureAuth();
-  if(!authed){showLogin();return;}
+  if(!authed){
+    const ok=await autoLoginIfRemembered();   // 记住密码则静默登录
+    if(!ok){showLogin();return;}
+  }
   await loadAll();
 })();
 </script>
